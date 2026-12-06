@@ -309,6 +309,53 @@
                 </div>
 
             </div>
+
+            <!-- OFENSORES DE PICKING E PACKING (TOP 5 - UM ABAIXO DO OUTRO) -->
+            <div class="mt-6 grid grid-cols-1 gap-6">
+
+                <!-- CARD: TOP 5 OFENSORES PICKING -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl shadow-sm border border-borderGray/20 border-l-4 border-l-orange-500">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="user-x" class="w-5 h-5 text-orange-500"></i> Top 5 Ofensores - Picking
+                            </h3>
+                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                                LDAPs com maior volume de divergências no Picking
+                            </p>
+                        </div>
+                        <button onclick="abrirModalOfensores('picking')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-orange-600 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/40 hover:bg-orange-500 hover:text-white rounded-lg transition-colors flex items-center gap-1">
+                            Ver todos (<span id="qtd-total-ofensores-picking">0</span>) ↗
+                        </button>
+                    </div>
+
+                    <div id="lista-top5-ofensores-picking" class="space-y-3">
+                        <p class="text-xs text-gray-400 italic">Nenhum ofensor registrado.</p>
+                    </div>
+                </div>
+
+                <!-- CARD: TOP 5 OFENSORES PACKING -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl shadow-sm border border-borderGray/20 border-l-4 border-l-stone-500">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="package-x" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Top 5 Ofensores - Packing
+                            </h3>
+                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                                LDAPs com maior volume de divergências no Packing
+                            </p>
+                        </div>
+                        <button onclick="abrirModalOfensores('packing')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-200 dark:bg-stone-800 hover:bg-stone-600 hover:text-white rounded-lg transition-colors flex items-center gap-1">
+                            Ver todos (<span id="qtd-total-ofensores-packing">0</span>) ↗
+                        </button>
+                    </div>
+
+                    <div id="lista-top5-ofensores-packing" class="space-y-3">
+                        <p class="text-xs text-gray-400 italic">Nenhum ofensor registrado.</p>
+                    </div>
+                </div>
+
+            </div>
         </section>
 
         <!-- ABA 2: MONITORAMENTO DIÁRIO -->
@@ -425,6 +472,47 @@
         </div>
     </div>
 
+    <!-- MODAL: TODOS OS OFENSORES (PICKING OU PACKING COM BARRA DE ROLAGEM) -->
+    <div id="modal-ofensores" onclick="fecharModalOfensores()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="bg-lightCard dark:bg-darkCard w-full max-w-lg rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden flex flex-col max-h-[85vh]">
+            
+            <!-- Cabeçalho do Modal -->
+            <div id="modal-ofensores-header" class="bg-orange-500 px-6 py-4 flex justify-between items-center text-white shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                    <div>
+                        <h3 class="font-extrabold text-base tracking-tight" id="modal-ofensores-titulo">Todos os Ofensores</h3>
+                        <p class="text-[11px] opacity-90" id="modal-ofensores-subtitulo">Ranking completo por LDAP</p>
+                    </div>
+                </div>
+                <button onclick="fecharModalOfensores()" class="p-1.5 rounded-lg hover:bg-black/20 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Barra de Busca dentro do Modal -->
+            <div class="px-6 pt-4 pb-2 shrink-0">
+                <input type="text" id="busca-modal-ofensores" oninput="filtrarModalOfensores()" placeholder="Buscar LDAP..." class="w-full px-3 py-2 text-xs border border-gray-300 dark:border-borderGray rounded-lg bg-white dark:bg-black/20 text-gray-800 dark:text-white outline-none focus:border-primaryBtn">
+            </div>
+
+            <!-- Lista Completa com Barra de Rolagem -->
+            <div class="px-6 py-3 overflow-y-auto flex-1 space-y-2.5" id="modal-ofensores-lista">
+                <!-- Preenchido dinamicamente pelo JS -->
+            </div>
+
+            <!-- Rodapé do Modal -->
+            <div class="px-6 py-3.5 bg-gray-50 dark:bg-black/20 border-t border-borderGray/20 flex justify-between items-center shrink-0">
+                <span class="text-[11px] text-gray-500 dark:text-darkText">
+                    <strong id="modal-ofensores-total-ldaps" class="text-gray-800 dark:text-white">0</strong> LDAPs · 
+                    <strong id="modal-ofensores-total-casos" class="text-gray-800 dark:text-white">0</strong> casos
+                </span>
+                <button onclick="fecharModalOfensores()" class="px-4 py-1.5 bg-primaryBtn text-white text-xs font-bold rounded-lg hover:bg-blue-900 transition-colors">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
@@ -454,6 +542,11 @@
         let chartTempoPackingInstance = null;
         let rankingAreasCache = [];
 
+        // Cache dos ofensores (Picking e Packing)
+        let ofensoresPickingCache = [];
+        let ofensoresPackingCache = [];
+        let modalOfensoresEtapaAtual = 'picking';
+
         let auditoriaAtiva = {
             id: null,
             etapa: 'picking',
@@ -476,7 +569,7 @@
         function isUsuarioAdm(nomeUsuario) {
             if (!nomeUsuario) return true;
             const limpo = String(nomeUsuario).trim().toLowerCase();
-            if (limpo === '' || limpo === '-' || limpo === 'adm' || limpo === 'admin' || limpo === 'administrador') {
+            if (limpo === '' || limpo === '-' || limpo === 'n/a' || limpo === 'adm' || limpo === 'admin' || limpo === 'administrador') {
                 return true;
             }
             if (/^adm\b|\badm$/.test(limpo)) {
@@ -522,7 +615,6 @@
                 const mes = cursorDia.getMonth();
                 const dia = cursorDia.getDate();
 
-                // Janela do Turno T1 neste dia: 06:20 até 15:50
                 const t1InicioDiaMs = new Date(ano, mes, dia, 6, 20, 0, 0).getTime();
                 const t1FimDiaMs    = new Date(ano, mes, dia, 15, 50, 0, 0).getTime();
 
@@ -532,7 +624,6 @@
                 if (efetivoFim > efetivoInicio) {
                     let duracaoDiaMs = efetivoFim - efetivoInicio;
 
-                    // Janela de 1h de almoço (11:30 às 12:30)
                     const almocoInicioMs = new Date(ano, mes, dia, 11, 30, 0, 0).getTime();
                     const almocoFimMs    = new Date(ano, mes, dia, 12, 30, 0, 0).getTime();
 
@@ -679,6 +770,8 @@
             let divPicking = 0, divPacking = 0, lostSalvo = 0, lostNaoLocalizado = 0;
             let cycleTotal = 0, cycleManual = 0, cyclePicking = 0;
             const mapCulp = {};
+            const mapOfensoresPicking = {};
+            const mapOfensoresPacking = {};
 
             const contagemAreas = {
                 'MZ0': 0,
@@ -735,6 +828,11 @@
                 const isInversaoTote = (resultadoAuditoriaLower === 'inversão de tote' || resultadoAuditoriaLower === 'inversao de tote');
                 if (t.status_fisico === 'Nao' || isInversaoTote) {
                     divPicking++;
+                    const ldapPick = t.operadorPicking || t.operador_picking || t.ldapPicking || t.operador || t.ldap;
+                    if (!isUsuarioAdm(ldapPick)) {
+                        const keyLdap = String(ldapPick).trim().toLowerCase();
+                        mapOfensoresPicking[keyLdap] = (mapOfensoresPicking[keyLdap] || 0) + 1;
+                    }
                 }
 
                 if (resultadoAuditoriaLower !== 'aguardando' && 
@@ -745,6 +843,11 @@
                     
                     if (t.adicionadoPackingManual || t.auditadoPackingPor) {
                         divPacking++;
+                        const ldapPack = t.operadorPacking || t.operador_packing || t.ldapPacking || t.operador || t.ldap;
+                        if (!isUsuarioAdm(ldapPack)) {
+                            const keyLdap = String(ldapPack).trim().toLowerCase();
+                            mapOfensoresPacking[keyLdap] = (mapOfensoresPacking[keyLdap] || 0) + 1;
+                        }
                     }
                 }
 
@@ -769,6 +872,14 @@
 
             rankingAreasCache = Object.entries(contagemAreas)
                 .map(([zona, qtd]) => ({ zona, qtd }))
+                .sort((a, b) => b.qtd - a.qtd);
+
+            ofensoresPickingCache = Object.entries(mapOfensoresPicking)
+                .map(([ldap, qtd]) => ({ ldap, qtd }))
+                .sort((a, b) => b.qtd - a.qtd);
+
+            ofensoresPackingCache = Object.entries(mapOfensoresPacking)
+                .map(([ldap, qtd]) => ({ ldap, qtd }))
                 .sort((a, b) => b.qtd - a.qtd);
 
             const totalAreasMapeadas = rankingAreasCache.reduce((acc, item) => acc + item.qtd, 0);
@@ -810,6 +921,146 @@
             popularSelectDatasAuditoria('picking');
             popularSelectDatasAuditoria('packing');
             window.atualizarGraficosAuditoria();
+
+            renderizarTop5Ofensores('picking', ofensoresPickingCache);
+            renderizarTop5Ofensores('packing', ofensoresPackingCache);
+        }
+
+        // --- RENDERIZAÇÃO DOS TOP 5 OFENSORES E MODAL COMPLETO ---
+        function renderizarTop5Ofensores(etapa, lista) {
+            const container = document.getElementById(`lista-top5-ofensores-${etapa}`);
+            const qtdTotalEl = document.getElementById(`qtd-total-ofensores-${etapa}`);
+            if (qtdTotalEl) qtdTotalEl.innerText = lista.length;
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            if (lista.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 italic">Nenhum ofensor registrado para ${etapa === 'picking' ? 'Picking' : 'Packing'}.</p>`;
+                return;
+            }
+
+            const totalCasos = lista.reduce((acc, item) => acc + item.qtd, 0);
+            const maxQtd = lista[0].qtd;
+            const top5 = lista.slice(0, 5);
+            const corBarra = etapa === 'picking' ? 'bg-orange-500' : 'bg-stone-500';
+            const corTextoDestaque = etapa === 'picking' ? 'text-orange-600 dark:text-orange-400' : 'text-stone-700 dark:text-stone-300';
+
+            top5.forEach((item, index) => {
+                const pct = totalCasos > 0 ? ((item.qtd / totalCasos) * 100).toFixed(1) : '0.0';
+                const largura = maxQtd > 0 ? ((item.qtd / maxQtd) * 100).toFixed(0) : 0;
+
+                const row = document.createElement('div');
+                row.className = 'p-3 rounded-lg bg-gray-50/70 dark:bg-black/20 border border-borderGray/15';
+                row.innerHTML = `
+                    <div class="flex justify-between items-center mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold ${index === 0 ? corTextoDestaque : 'text-gray-500 dark:text-gray-400'} w-6">${index + 1}º</span>
+                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200">${item.ldap}</span>
+                        </div>
+                        <div class="text-xs font-bold text-gray-700 dark:text-gray-300">
+                            ${item.qtd} <span class="text-gray-400 font-normal">casos (${pct}%)</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
+                        <div class="${corBarra} h-2 rounded-full transition-all duration-500" style="width: ${largura}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        window.abrirModalOfensores = function(etapa) {
+            modalOfensoresEtapaAtual = etapa;
+            const modal = document.getElementById('modal-ofensores');
+            const header = document.getElementById('modal-ofensores-header');
+            const titulo = document.getElementById('modal-ofensores-titulo');
+            const subtitulo = document.getElementById('modal-ofensores-subtitulo');
+            const buscaInput = document.getElementById('busca-modal-ofensores');
+
+            if (buscaInput) buscaInput.value = '';
+
+            if (etapa === 'picking') {
+                header.className = 'bg-orange-500 px-6 py-4 flex justify-between items-center text-white shrink-0';
+                titulo.innerText = 'Todos os Ofensores - Picking';
+                subtitulo.innerText = 'Lista completa de LDAPs com divergências no Picking';
+            } else {
+                header.className = 'bg-stone-600 px-6 py-4 flex justify-between items-center text-white shrink-0';
+                titulo.innerText = 'Todos os Ofensores - Packing';
+                subtitulo.innerText = 'Lista completa de LDAPs com divergências no Packing';
+            }
+
+            renderizarListaModalOfensores();
+
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            }
+        };
+
+        window.fecharModalOfensores = function() {
+            const modal = document.getElementById('modal-ofensores');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.filtrarModalOfensores = function() {
+            renderizarListaModalOfensores();
+        };
+
+        function renderizarListaModalOfensores() {
+            const listaCompleta = modalOfensoresEtapaAtual === 'picking' ? ofensoresPickingCache : ofensoresPackingCache;
+            const termo = (document.getElementById('busca-modal-ofensores')?.value || '').trim().toLowerCase();
+            const container = document.getElementById('modal-ofensores-lista');
+            const totalLdapsEl = document.getElementById('modal-ofensores-total-ldaps');
+            const totalCasosEl = document.getElementById('modal-ofensores-total-casos');
+
+            if (!container) return;
+            container.innerHTML = '';
+
+            const totalCasosGeral = listaCompleta.reduce((acc, item) => acc + item.qtd, 0);
+            const maxQtd = listaCompleta.length > 0 ? listaCompleta[0].qtd : 0;
+
+            const filtrados = termo
+                ? listaCompleta.filter(item => item.ldap.toLowerCase().includes(termo))
+                : listaCompleta;
+
+            if (totalLdapsEl) totalLdapsEl.innerText = filtrados.length;
+            if (totalCasosEl) totalCasosEl.innerText = filtrados.reduce((acc, i) => acc + i.qtd, 0);
+
+            if (filtrados.length === 0) {
+                container.innerHTML = `<p class="text-xs text-center text-gray-400 py-8 italic">Nenhum ofensor encontrado.</p>`;
+                return;
+            }
+
+            const corBarra = modalOfensoresEtapaAtual === 'picking' ? 'bg-orange-500' : 'bg-stone-500';
+
+            filtrados.forEach((item) => {
+                const posOriginal = listaCompleta.findIndex(x => x.ldap === item.ldap) + 1;
+                const pct = totalCasosGeral > 0 ? ((item.qtd / totalCasosGeral) * 100).toFixed(1) : '0.0';
+                const largura = maxQtd > 0 ? ((item.qtd / maxQtd) * 100).toFixed(0) : 0;
+
+                const row = document.createElement('div');
+                row.className = 'p-3 rounded-xl bg-gray-50/70 dark:bg-black/20 border border-borderGray/15';
+                row.innerHTML = `
+                    <div class="flex justify-between items-center mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold text-gray-500 dark:text-gray-400 w-7">${posOriginal}º</span>
+                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200">${item.ldap}</span>
+                        </div>
+                        <div class="text-xs font-bold text-gray-700 dark:text-gray-300">
+                            ${item.qtd} <span class="text-gray-400 font-normal">casos (${pct}%)</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 overflow-hidden">
+                        <div class="${corBarra} h-1.5 rounded-full" style="width: ${largura}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
         }
 
         function popularSelectDatasAuditoria(etapa) {
@@ -875,13 +1126,11 @@
                     ? (t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
                     : (t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
 
-                // Regra: o usuário ADM não conta, não entra
                 if (isUsuarioAdm(usuarioBruto)) return;
 
                 const ldap = String(usuarioBruto).trim().toLowerCase();
                 if (filtroLdap && !ldap.includes(filtroLdap)) return;
 
-                // Calcula minutos dentro do Turno T1 (06:20 - 15:50) e descontando 1h de almoço
                 const minutos = calcularMinutosAuditoria(t, etapa);
                 if (minutos === null || isNaN(minutos) || minutos <= 0) return;
 
@@ -1223,6 +1472,7 @@
             if (e.key === 'Escape') {
                 window.fecharModalAreaAtencao();
                 window.cancelarModalAuditoria();
+                window.fecharModalOfensores();
             }
         });
 
