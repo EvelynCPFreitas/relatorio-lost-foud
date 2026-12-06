@@ -578,21 +578,59 @@
             return false;
         }
 
-        // Extrai o colaborador/LDAP ofensor da tarefa
+        // Extrai apenas o LDAP (ou o nome caso não tenha LDAP), sempre em minúsculo
         function extrairColaborador(t, etapa) {
+            // 1. Prioriza campos específicos de LDAP
+            const camposLdap = etapa === 'picking'
+                ? [t.ldapPicking, t.ldap_picking, t.ldapColaborador, t.ldap_colaborador, t.ldap, t.LDAP]
+                : [t.ldapPacking, t.ldap_packing, t.ldapColaborador, t.ldap_colaborador, t.ldap, t.LDAP];
+
+            for (const val of camposLdap) {
+                if (val && typeof val === 'string' && !isUsuarioAdm(val)) {
+                    return val.trim().toLowerCase();
+                }
+            }
+
+            // 2. Verifica os campos de colaborador/operador (objeto ou texto)
             const candidatos = etapa === 'picking'
                 ? [t.colaboradorPicking, t.colaborador_picking, t.colaborador, t.COLABORADOR, t.colaboradorOfensor, t.operadorPicking, t.operador]
                 : [t.colaboradorPacking, t.colaborador_packing, t.colaborador, t.COLABORADOR, t.colaboradorOfensor, t.operadorPacking, t.operador];
 
             for (const val of candidatos) {
                 if (!val) continue;
+
+                // Se for objeto { nome, ldap }
                 if (typeof val === 'object') {
-                    const textoObj = val.ldap || val.nome || val.usuario;
-                    if (textoObj && !isUsuarioAdm(textoObj)) return String(textoObj).trim();
-                } else if (!isUsuarioAdm(val)) {
-                    return String(val).trim();
+                    const ldapObj = val.ldap || val.LDAP || val.usuario;
+                    if (ldapObj && !isUsuarioAdm(ldapObj)) return String(ldapObj).trim().toLowerCase();
+
+                    const nomeObj = val.nome || val.NOME;
+                    if (nomeObj && !isUsuarioAdm(nomeObj)) return String(nomeObj).trim().toLowerCase();
+                    continue;
                 }
+
+                const texto = String(val).trim();
+                if (isUsuarioAdm(texto)) continue;
+
+                // Se vier no formato "NOME (ldap)"
+                const matchParenteses = texto.match(/\(([^)\s]+)\)/);
+                if (matchParenteses && !isUsuarioAdm(matchParenteses[1])) {
+                    return matchParenteses[1].trim().toLowerCase();
+                }
+
+                // Se vier no formato "NOME - ldap", "NOME | ldap" ou "NOME\nldap"
+                const partes = texto.split(/\s*[-|\/\n]\s*/).filter(Boolean);
+                if (partes.length > 1) {
+                    const possivelLdap = partes.find(p => !/\s/.test(p.trim()));
+                    if (possivelLdap && !isUsuarioAdm(possivelLdap)) {
+                        return possivelLdap.trim().toLowerCase();
+                    }
+                }
+
+                // Fallback: retorna o próprio texto (já é o LDAP ou apenas o nome) em minúsculo
+                return texto.toLowerCase();
             }
+
             return null;
         }
 
