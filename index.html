@@ -231,23 +231,15 @@
                 </div>
             </div>
 
-            <!-- TEMPO DE AUDITORIA POR USUÁRIO (MODAIS SEPARADOS: PICKING E PACKING · TURNO T1) -->
+            <!-- TEMPO DE AUDITORIA POR USUÁRIO (MODAIS SEPARADOS: PICKING E PACKING) -->
             <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
                 
                 <!-- CARD / MODAL SEPARADO: PICKING -->
                 <div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl shadow-sm border border-borderGray/20 flex flex-col">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between mb-3">
                         <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                             <i data-lucide="user-check" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Tempo de Auditoria - Picking
                         </h3>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" title="Turno T1: 06:20 às 15:50 com desconto de 1h de almoço">
-                                T1 (06:20–15:50) · -1h almoço
-                            </span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                                Exclui ADM
-                            </span>
-                        </div>
                     </div>
 
                     <!-- Barra de Filtros Picking -->
@@ -281,18 +273,10 @@
 
                 <!-- CARD / MODAL SEPARADO: PACKING -->
                 <div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl shadow-sm border border-borderGray/20 flex flex-col">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center justify-between mb-3">
                         <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                             <i data-lucide="package-check" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Tempo de Auditoria - Packing
                         </h3>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" title="Turno T1: 06:20 às 15:50 com desconto de 1h de almoço">
-                                T1 (06:20–15:50) · -1h almoço
-                            </span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                                Exclui ADM
-                            </span>
-                        </div>
                     </div>
 
                     <!-- Barra de Filtros Packing -->
@@ -349,13 +333,12 @@
 
     </main>
 
-    <!-- MODAL DE AUDITORIA (CRONÔMETRO DESDE O CLIQUE EM "AUDITAR" · REGRA TURNO T1 + -1H ALMOÇO) -->
+    <!-- MODAL DE AUDITORIA -->
     <div id="modal-auditoria-timer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
         <div class="bg-lightCard dark:bg-darkCard w-full max-w-md rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden">
             <div class="bg-primaryBtn px-6 py-4 flex justify-between items-center text-white">
                 <div>
                     <h3 class="font-extrabold text-base" id="modal-audit-titulo">Auditoria em Andamento</h3>
-                    <p class="text-[11px] text-blue-200" id="modal-audit-subtitulo">Turno T1 (06:20–15:50) · Desconto automático de 1h de almoço</p>
                 </div>
                 <button onclick="cancelarModalAuditoria()" class="p-1.5 rounded-lg hover:bg-blue-900 transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -363,13 +346,12 @@
             </div>
             <div class="p-6 space-y-4">
                 <div class="bg-blue-50 dark:bg-black/30 border border-blue-200 dark:border-blue-900/40 rounded-xl p-4 text-center">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Tempo Líquido Decorrido (T1)</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Tempo Decorrido</span>
                     <div class="text-4xl font-black text-primaryBtn dark:text-white mt-1 font-mono" id="cronometro-auditoria-display">00:00</div>
-                    <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1" id="aviso-almoco-cronometro">Janela de almoço (1h) descontada automaticamente</p>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">LDAP do Auditor (usuário "adm" não entra nas métricas)</label>
+                    <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">LDAP do Auditor</label>
                     <input type="text" id="input-audit-ldap" placeholder="Ex: skuhkuhn" class="w-full p-2.5 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn">
                 </div>
 
@@ -463,11 +445,7 @@
         // =========================================================================
         // CONSTANTES DO TURNO T1 (06:20 às 15:50) E INTERVALO DE ALMOÇO (1 HORA)
         // =========================================================================
-        const TURNO_T1_INICIO_MIN = 6 * 60 + 20;  // 06:20 -> 380 min
-        const TURNO_T1_FIM_MIN    = 15 * 60 + 50; // 15:50 -> 950 min
-        const ALMOCO_INICIO_MIN   = 11 * 60 + 30; // 11:30 -> 690 min (janela padrão de almoço T1)
-        const ALMOCO_FIM_MIN      = 12 * 60 + 30; // 12:30 -> 750 min (1 hora exata = 60 min)
-        const DURACAO_ALMOCO_MS   = 60 * 60 * 1000; // 1 hora em milissegundos
+        const DURACAO_ALMOCO_MS = 60 * 60 * 1000; // 1 hora em milissegundos
 
         let tarefasCache = [];
         let chartCulpabilidadeInstance = null;
@@ -533,7 +511,6 @@
 
             let totalMsLiquido = 0;
 
-            // Percorre cada dia coberto pelo intervalo (normalmente mesmo dia)
             const cursorDia = new Date(inicioMs);
             cursorDia.setHours(0, 0, 0, 0);
 
@@ -549,7 +526,6 @@
                 const t1InicioDiaMs = new Date(ano, mes, dia, 6, 20, 0, 0).getTime();
                 const t1FimDiaMs    = new Date(ano, mes, dia, 15, 50, 0, 0).getTime();
 
-                // Interseção do tempo da auditoria com o expediente do Turno T1
                 const efetivoInicio = Math.max(inicioMs, t1InicioDiaMs);
                 const efetivoFim    = Math.min(fimMs, t1FimDiaMs);
 
@@ -568,8 +544,6 @@
                     if (sobreposicaoAlmoco > 0) {
                         duracaoDiaMs -= sobreposicaoAlmoco;
                     } else if (duracaoDiaMs > DURACAO_ALMOCO_MS) {
-                        // Caso o operador tenha tirado sua 1h de almoço em horário alternado dentro do T1
-                        // e a auditoria ficou aberta atravessando o intervalo (> 60 min), desconta 1h
                         duracaoDiaMs -= DURACAO_ALMOCO_MS;
                     }
 
@@ -580,20 +554,17 @@
             }
 
             if (totalMsLiquido <= 0) return null;
-            return totalMsLiquido / 60000; // Converte para minutos
+            return totalMsLiquido / 60000;
         }
 
-        // Extrai o tempo em minutos a partir do clique em "Auditar" já aplicando a regra do Turno T1 e -1h de almoço
         function calcularMinutosAuditoria(t, etapa) {
             if (etapa === 'picking') {
-                // Prioriza cálculo exato pelos timestamps (clique em Auditar -> conclusão) com regra T1 + -1h almoço
                 const inicio = parseTimestampMs(t.inicioAuditoriaPicking || t.inicio_auditoria_picking || t.inicioAuditoria || t.clicouAuditarEm);
                 const fim = parseTimestampMs(t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.fimAuditoria);
                 if (inicio && fim && fim > inicio) {
                     return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
                 }
 
-                // Fallback caso o documento possua apenas duração pré-calculada
                 if (typeof t.tempoAuditoriaPickingMin === 'number') {
                     return t.tempoAuditoriaPickingMin > 60 ? t.tempoAuditoriaPickingMin - 60 : t.tempoAuditoriaPickingMin;
                 }
@@ -605,7 +576,6 @@
                     return mins > 60 ? mins - 60 : mins;
                 }
             } else {
-                // PACKING
                 const inicio = parseTimestampMs(t.inicioAuditoriaPacking || t.inicio_auditoria_packing || t.clicouAuditarPackingEm);
                 const fim = parseTimestampMs(t.fimAuditoriaPacking || t.fim_auditoria_packing || t.dataAuditoriaPacking || t.data_auditoria_packing);
                 if (inicio && fim && fim > inicio) {
@@ -905,13 +875,13 @@
                     ? (t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
                     : (t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
 
-                // Regra explícita: o usuário ADM não conta, não entra
+                // Regra: o usuário ADM não conta, não entra
                 if (isUsuarioAdm(usuarioBruto)) return;
 
                 const ldap = String(usuarioBruto).trim().toLowerCase();
                 if (filtroLdap && !ldap.includes(filtroLdap)) return;
 
-                // Calcula minutos já dentro do Turno T1 (06:20 - 15:50) e descontando 1h de almoço
+                // Calcula minutos dentro do Turno T1 (06:20 - 15:50) e descontando 1h de almoço
                 const minutos = calcularMinutosAuditoria(t, etapa);
                 if (minutos === null || isNaN(minutos) || minutos <= 0) return;
 
@@ -985,9 +955,9 @@
             const novaInstancia = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: labels.length > 0 ? labels : ['Sem registros no Turno T1'],
+                    labels: labels.length > 0 ? labels : ['Sem registros'],
                     datasets: [{
-                        label: 'Tempo médio líquido (min)',
+                        label: 'Tempo médio (min)',
                         data: dados.length > 0 ? dados : [0],
                         backgroundColor: coresBarras.length > 0 ? coresBarras : ['#9ca3af'],
                         borderRadius: 3,
@@ -1004,9 +974,9 @@
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
-                                    if (listaOperarios.length === 0) return ' Nenhuma auditoria cronometrada no T1';
+                                    if (listaOperarios.length === 0) return ' Nenhuma auditoria cronometrada';
                                     const op = listaOperarios[context.dataIndex];
-                                    return ` Tempo médio T1: ${op.mediaMin.toFixed(2)} min (${op.qtd} auditorias · total ${op.totalMin.toFixed(1)} min)`;
+                                    return ` Tempo médio: ${op.mediaMin.toFixed(2)} min (${op.qtd} auditorias · total ${op.totalMin.toFixed(1)} min)`;
                                 }
                             }
                         }
@@ -1021,7 +991,7 @@
                             },
                             title: {
                                 display: true,
-                                text: 'tempo líquido de auditoria - T1 (minutos)',
+                                text: 'tempo de auditoria (minutos)',
                                 color: corTexto,
                                 font: { size: 11, weight: '600' }
                             }
