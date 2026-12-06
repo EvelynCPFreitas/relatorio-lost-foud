@@ -547,6 +547,52 @@
         let ofensoresPackingCache = [];
         let modalOfensoresEtapaAtual = 'picking';
 
+        // =========================================================================
+        // CARREGAMENTO DE LDAPS DA PLANILHA GOOGLE SHEETS (ABA: reps)
+        // =========================================================================
+        const SHEET_ID_LDAPS = "1tqA2Eu_mXq-pthZhudO2u3bAoRltHe2zOxyInMQT0ls";
+        const SHEET_ABA_LDAPS = "reps";
+        const mapaNomeParaLdap = {}; // { "alessandro diniz de sousa": "aldsousa" }
+
+        function normalizarTexto(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        async function carregarPlanilhaLdaps() {
+            try {
+                const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID_LDAPS}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_ABA_LDAPS)}`;
+                const resp = await fetch(url);
+                const csv = await resp.text();
+                const linhas = csv.split(/\r?\n/);
+
+                // Pula o cabeçalho (linha 0: usuario, nome, team leader...)
+                for (let i = 1; i < linhas.length; i++) {
+                    if (!linhas[i].trim()) continue;
+                    const cols = linhas[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
+                    const ldap = (cols[0] || '').toLowerCase(); // Coluna A: usuario
+                    const nome = normalizarTexto(cols[1]);      // Coluna B: nome
+
+                    if (ldap && nome) {
+                        mapaNomeParaLdap[nome] = ldap;
+                    }
+                }
+
+                // Atualiza os cards assim que a planilha carregar
+                if (tarefasCache.length > 0) {
+                    atualizarNumerosGerais();
+                }
+            } catch (err) {
+                console.error("Erro ao carregar planilha de LDAPs:", err);
+            }
+        }
+
+        carregarPlanilhaLdaps();
+
         let auditoriaAtiva = {
             id: null,
             etapa: 'picking',
@@ -578,7 +624,7 @@
             return false;
         }
 
-        // Extrai apenas o LDAP (ou o nome caso não tenha LDAP), sempre em minúsculo
+        // Extrai apenas o LDAP (cruzando com a planilha "reps" se necessário) ou o nome caso não tenha LDAP, sempre em minúsculo
         function extrairColaborador(t, etapa) {
             // 1. Prioriza campos específicos de LDAP
             const camposLdap = etapa === 'picking'
@@ -587,7 +633,8 @@
 
             for (const val of camposLdap) {
                 if (val && typeof val === 'string' && !isUsuarioAdm(val)) {
-                    return val.trim().toLowerCase();
+                    const norm = normalizarTexto(val);
+                    return mapaNomeParaLdap[norm] || val.trim().toLowerCase();
                 }
             }
 
@@ -605,12 +652,21 @@
                     if (ldapObj && !isUsuarioAdm(ldapObj)) return String(ldapObj).trim().toLowerCase();
 
                     const nomeObj = val.nome || val.NOME;
-                    if (nomeObj && !isUsuarioAdm(nomeObj)) return String(nomeObj).trim().toLowerCase();
+                    if (nomeObj && !isUsuarioAdm(nomeObj)) {
+                        const normObj = normalizarTexto(nomeObj);
+                        return mapaNomeParaLdap[normObj] || String(nomeObj).trim().toLowerCase();
+                    }
                     continue;
                 }
 
                 const texto = String(val).trim();
                 if (isUsuarioAdm(texto)) continue;
+
+                // Busca direto pelo nome completo na planilha "reps"
+                const nomeNormalizado = normalizarTexto(texto);
+                if (mapaNomeParaLdap[nomeNormalizado]) {
+                    return mapaNomeParaLdap[nomeNormalizado];
+                }
 
                 // Se vier no formato "NOME (ldap)"
                 const matchParenteses = texto.match(/\(([^)\s]+)\)/);
@@ -624,6 +680,12 @@
                     const possivelLdap = partes.find(p => !/\s/.test(p.trim()));
                     if (possivelLdap && !isUsuarioAdm(possivelLdap)) {
                         return possivelLdap.trim().toLowerCase();
+                    }
+                    for (const p of partes) {
+                        const pNorm = normalizarTexto(p);
+                        if (mapaNomeParaLdap[pNorm]) {
+                            return mapaNomeParaLdap[pNorm];
+                        }
                     }
                 }
 
