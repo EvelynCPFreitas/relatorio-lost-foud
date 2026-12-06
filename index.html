@@ -492,7 +492,7 @@
 
             <!-- Barra de Busca dentro do Modal -->
             <div class="px-6 pt-4 pb-2 shrink-0">
-                <input type="text" id="busca-modal-ofensores" oninput="filtrarModalOfensores()" placeholder="Buscar LDAP..." class="w-full px-3 py-2 text-xs border border-gray-300 dark:border-borderGray rounded-lg bg-white dark:bg-black/20 text-gray-800 dark:text-white outline-none focus:border-primaryBtn">
+                <input type="text" id="busca-modal-ofensores" oninput="filtrarModalOfensores()" placeholder="Buscar LDAP ou Colaborador..." class="w-full px-3 py-2 text-xs border border-gray-300 dark:border-borderGray rounded-lg bg-white dark:bg-black/20 text-gray-800 dark:text-white outline-none focus:border-primaryBtn">
             </div>
 
             <!-- Lista Completa com Barra de Rolagem -->
@@ -503,7 +503,7 @@
             <!-- Rodapé do Modal -->
             <div class="px-6 py-3.5 bg-gray-50 dark:bg-black/20 border-t border-borderGray/20 flex justify-between items-center shrink-0">
                 <span class="text-[11px] text-gray-500 dark:text-darkText">
-                    <strong id="modal-ofensores-total-ldaps" class="text-gray-800 dark:text-white">0</strong> LDAPs · 
+                    <strong id="modal-ofensores-total-ldaps" class="text-gray-800 dark:text-white">0</strong> colaboradores · 
                     <strong id="modal-ofensores-total-casos" class="text-gray-800 dark:text-white">0</strong> casos
                 </span>
                 <button onclick="fecharModalOfensores()" class="px-4 py-1.5 bg-primaryBtn text-white text-xs font-bold rounded-lg hover:bg-blue-900 transition-colors">
@@ -576,6 +576,24 @@
                 return true;
             }
             return false;
+        }
+
+        // Extrai o colaborador/LDAP ofensor da tarefa
+        function extrairColaborador(t, etapa) {
+            const candidatos = etapa === 'picking'
+                ? [t.colaboradorPicking, t.colaborador_picking, t.colaborador, t.COLABORADOR, t.colaboradorOfensor, t.operadorPicking, t.operador]
+                : [t.colaboradorPacking, t.colaborador_packing, t.colaborador, t.COLABORADOR, t.colaboradorOfensor, t.operadorPacking, t.operador];
+
+            for (const val of candidatos) {
+                if (!val) continue;
+                if (typeof val === 'object') {
+                    const textoObj = val.ldap || val.nome || val.usuario;
+                    if (textoObj && !isUsuarioAdm(textoObj)) return String(textoObj).trim();
+                } else if (!isUsuarioAdm(val)) {
+                    return String(val).trim();
+                }
+            }
+            return null;
         }
 
         function parseTimestampMs(val) {
@@ -828,10 +846,9 @@
                 const isInversaoTote = (resultadoAuditoriaLower === 'inversão de tote' || resultadoAuditoriaLower === 'inversao de tote');
                 if (t.status_fisico === 'Nao' || isInversaoTote) {
                     divPicking++;
-                    const ldapPick = t.operadorPicking || t.operador_picking || t.ldapPicking || t.operador || t.ldap;
-                    if (!isUsuarioAdm(ldapPick)) {
-                        const keyLdap = String(ldapPick).trim().toLowerCase();
-                        mapOfensoresPicking[keyLdap] = (mapOfensoresPicking[keyLdap] || 0) + 1;
+                    const colabPick = extrairColaborador(t, 'picking');
+                    if (colabPick) {
+                        mapOfensoresPicking[colabPick] = (mapOfensoresPicking[colabPick] || 0) + 1;
                     }
                 }
 
@@ -843,10 +860,9 @@
                     
                     if (t.adicionadoPackingManual || t.auditadoPackingPor) {
                         divPacking++;
-                        const ldapPack = t.operadorPacking || t.operador_packing || t.ldapPacking || t.operador || t.ldap;
-                        if (!isUsuarioAdm(ldapPack)) {
-                            const keyLdap = String(ldapPack).trim().toLowerCase();
-                            mapOfensoresPacking[keyLdap] = (mapOfensoresPacking[keyLdap] || 0) + 1;
+                        const colabPack = extrairColaborador(t, 'packing');
+                        if (colabPack) {
+                            mapOfensoresPacking[colabPack] = (mapOfensoresPacking[colabPack] || 0) + 1;
                         }
                     }
                 }
@@ -983,11 +999,11 @@
             if (etapa === 'picking') {
                 header.className = 'bg-orange-500 px-6 py-4 flex justify-between items-center text-white shrink-0';
                 titulo.innerText = 'Todos os Ofensores - Picking';
-                subtitulo.innerText = 'Lista completa de LDAPs com divergências no Picking';
+                subtitulo.innerText = 'Lista completa de colaboradores com divergências no Picking';
             } else {
                 header.className = 'bg-stone-600 px-6 py-4 flex justify-between items-center text-white shrink-0';
                 titulo.innerText = 'Todos os Ofensores - Packing';
-                subtitulo.innerText = 'Lista completa de LDAPs com divergências no Packing';
+                subtitulo.innerText = 'Lista completa de colaboradores com divergências no Packing';
             }
 
             renderizarListaModalOfensores();
@@ -1305,7 +1321,7 @@
                         <span class="px-2.5 py-1 ${badgeClass} text-xs font-bold rounded capitalize">${st}</span>
                         <div>
                             <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
-                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">Operador: ${t.operador || 'N/A'} | ETD: ${t.etd || '--:--'}</p>
+                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">Colaborador: ${t.colaborador || t.operador || 'N/A'} | ETD: ${t.etd || '--:--'}</p>
                         </div>
                     </div>
                     <button onclick="iniciarAuditoriaComTimer('${t.id}', '${etapa}')" class="px-4 py-1.5 bg-primaryBtn text-white rounded text-xs font-bold hover:bg-blue-900 transition-colors self-end sm:self-center">
