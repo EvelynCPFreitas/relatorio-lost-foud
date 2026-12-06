@@ -624,6 +624,13 @@
             return false;
         }
 
+        // Extrai o login do auditor responsável (Picking ou Packing)
+        function extrairLoginAuditor(t, etapa) {
+            return etapa === 'picking'
+                ? (t.loginAuditoriaPicking || t.login_auditoria_picking || t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
+                : (t.loginAuditoriaPacking || t.login_auditoria_packing || t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
+        }
+
         // Extrai apenas o LDAP (cruzando com a planilha "reps" se necessário) ou o nome caso não tenha LDAP, sempre em minúsculo
         function extrairColaborador(t, etapa) {
             // 1. Prioriza campos específicos de LDAP
@@ -766,10 +773,17 @@
             return totalMsLiquido / 60000;
         }
 
+        // Nova regra de Tempo de Auditoria:
+        // - Picking: da criação do caso até o salvamento da auditoria de Picking
+        // - Packing: do fim da auditoria de Picking (contando ociosidade) até o salvamento do Packing
         function calcularMinutosAuditoria(t, etapa) {
             if (etapa === 'picking') {
-                const inicio = parseTimestampMs(t.inicioAuditoriaPicking || t.inicio_auditoria_picking || t.inicioAuditoria || t.clicouAuditarEm);
-                const fim = parseTimestampMs(t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.fimAuditoria);
+                const inicio = parseTimestampMs(
+                    t.dataCriacao || t.criadoEm || t.data_criacao || t.data || t.inicioAuditoriaPicking || t.inicio_auditoria_picking || t.inicioAuditoria
+                );
+                const fim = parseTimestampMs(
+                    t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.fimAuditoria
+                );
                 if (inicio && fim && fim > inicio) {
                     return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
                 }
@@ -785,8 +799,13 @@
                     return mins > 60 ? mins - 60 : mins;
                 }
             } else {
-                const inicio = parseTimestampMs(t.inicioAuditoriaPacking || t.inicio_auditoria_packing || t.clicouAuditarPackingEm);
-                const fim = parseTimestampMs(t.fimAuditoriaPacking || t.fim_auditoria_packing || t.dataAuditoriaPacking || t.data_auditoria_packing);
+                // Começa a contar a ociosidade para Packing assim que o Picking salva (ou da criação se foi manual)
+                const inicio = parseTimestampMs(
+                    t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.inicioAuditoriaPacking || t.dataCriacao || t.criadoEm || t.data
+                );
+                const fim = parseTimestampMs(
+                    t.fimAuditoriaPacking || t.fim_auditoria_packing || t.dataAuditoriaPacking || t.data_auditoria_packing
+                );
                 if (inicio && fim && fim > inicio) {
                     return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
                 }
@@ -958,7 +977,7 @@
                     !status.includes('lost') && 
                     !isInversaoTote) {
                     
-                    if (t.adicionadoPackingManual || t.auditadoPackingPor) {
+                    if (t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking) {
                         divPacking++;
                         const colabPack = extrairColaborador(t, 'packing');
                         if (colabPack) {
@@ -1186,9 +1205,7 @@
 
             const datasSet = new Set();
             tarefasCache.forEach(t => {
-                const usuario = etapa === 'picking'
-                    ? (t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
-                    : (t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
+                const usuario = extrairLoginAuditor(t, etapa);
 
                 if (isUsuarioAdm(usuario)) return;
                 const mins = calcularMinutosAuditoria(t, etapa);
@@ -1238,9 +1255,7 @@
             const mapaOperarios = {};
 
             tarefasCache.forEach(t => {
-                const usuarioBruto = etapa === 'picking'
-                    ? (t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
-                    : (t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
+                const usuarioBruto = extrairLoginAuditor(t, etapa);
 
                 if (isUsuarioAdm(usuarioBruto)) return;
 
@@ -1478,7 +1493,7 @@
         };
 
         window.finalizarAuditoriaCronometrada = async function() {
-            const ldap = document.getElementById('input-audit-ldap').value.trim();
+            const ldap = document.getElementById('input-audit-ldap').value.trim().toLowerCase();
             const resultado = document.getElementById('input-audit-resultado').value;
             if (!ldap) {
                 alert("Informe seu LDAP antes de concluir a auditoria.");
@@ -1486,23 +1501,35 @@
             }
 
             const fimMs = Date.now();
-            const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(auditoriaAtiva.inicioMs, fimMs);
-            const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
+            const tarefaAtual = tarefasCache.find(item => item.id === auditoriaAtiva.id) || {};
 
             try {
                 const ref = doc(db, "tarefas", auditoriaAtiva.id);
                 if (auditoriaAtiva.etapa === 'picking') {
+                    // Picking sem divergência segue para Packing (iniciando a ociosidade do Packing)
+                    const semDivergencia = resultado.toLowerCase() === 'sem divergência' || resultado.toLowerCase() === 'sem divergencia';
+                    const inicioCaso = parseTimestampMs(tarefaAtual.dataCriacao || tarefaAtual.criadoEm || tarefaAtual.data) || auditoriaAtiva.inicioMs;
+                    const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(inicioCaso, fimMs);
+                    const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
+
                     await updateDoc(ref, {
-                        status: 'auditado',
+                        status: semDivergencia ? 'aguardando auditoria packing' : 'auditado',
                         resultado_auditoria: resultado,
+                        loginAuditoriaPicking: ldap,
                         auditadoPickingPor: ldap,
                         fimAuditoriaPicking: fimMs,
                         tempoAuditoriaPickingMin: duracaoMinutos
                     });
                 } else {
+                    // Packing calcula desde o fim do Picking (incluindo ociosidade) até a conclusão do Packing
+                    const inicioPacking = parseTimestampMs(tarefaAtual.fimAuditoriaPicking || tarefaAtual.dataAuditoriaPicking || tarefaAtual.dataCriacao) || auditoriaAtiva.inicioMs;
+                    const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(inicioPacking, fimMs);
+                    const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
+
                     await updateDoc(ref, {
                         status: 'auditado',
                         resultado_auditoria: resultado,
+                        loginAuditoriaPacking: ldap,
                         auditadoPackingPor: ldap,
                         fimAuditoriaPacking: fimMs,
                         tempoAuditoriaPackingMin: duracaoMinutos
