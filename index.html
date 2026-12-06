@@ -78,12 +78,12 @@
                     <div class="flex items-baseline gap-2 mt-2">
                         <span class="text-5xl font-extrabold text-blue-600 dark:text-blue-400 tracking-tighter" id="val-auditorias">0</span>
                     </div>
-                    <p class="text-[11px] text-gray-400 dark:text-gray-400 flex items-center gap-1 mt-3">
+                    <p class="text-xs text-gray-400 dark:text-gray-400 flex items-center gap-1 mt-3">
                         <i data-lucide="package" class="w-3 h-3"></i> Total de tarefas finalizadas
                     </p>
                 </div>
 
-                <!-- NOVO CARD: ÁREA DE ATENÇÃO (CLICÁVEL PARA ABRIR O MODAL) -->
+                <!-- CARD: ÁREA DE ATENÇÃO -->
                 <div onclick="abrirModalAreaAtencao()" class="bg-red-50/60 dark:bg-darkCard p-5 rounded-xl border border-red-200 dark:border-red-900/50 shadow-sm relative overflow-hidden cursor-pointer hover:shadow-md hover:border-red-400 transition-all group">
                     <div class="absolute top-0 left-0 w-1 h-full bg-red-600"></div>
                     <div class="flex justify-between items-center mb-1">
@@ -230,37 +230,167 @@
                     <canvas id="chart-etd-pico"></canvas>
                 </div>
             </div>
+
+            <!-- TEMPO DE AUDITORIA POR USUÁRIO (MODAIS SEPARADOS: PICKING E PACKING · TURNO T1) -->
+            <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- CARD / MODAL SEPARADO: PICKING -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl shadow-sm border border-borderGray/20 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                            <i data-lucide="user-check" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Tempo de Auditoria - Picking
+                        </h3>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" title="Turno T1: 06:20 às 15:50 com desconto de 1h de almoço">
+                                T1 (06:20–15:50) · -1h almoço
+                            </span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                                Exclui ADM
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Filtros Picking -->
+                    <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                        <select id="filtro-periodo-picking" onchange="atualizarGraficosAuditoria()" class="px-2.5 py-1 text-xs font-semibold border border-gray-300 dark:border-borderGray rounded-md bg-white dark:bg-black/30 text-gray-700 dark:text-gray-200 outline-none cursor-pointer">
+                            <option value="todos">Todos os dias</option>
+                            <option value="hoje">Por dia (Hoje)</option>
+                            <option value="semana">Últimos 7 dias</option>
+                        </select>
+
+                        <select id="filtro-semana-picking" onchange="atualizarGraficosAuditoria()" class="px-2.5 py-1 text-xs font-semibold border border-gray-300 dark:border-borderGray rounded-md bg-white dark:bg-black/30 text-gray-700 dark:text-gray-200 outline-none cursor-pointer">
+                            <option value="todas">Todas as datas</option>
+                        </select>
+
+                        <div class="relative flex-1 min-w-[130px] flex items-center gap-1">
+                            <input type="text" id="filtro-ldap-picking" oninput="atualizarGraficosAuditoria()" placeholder="filtrar por ldap..." class="w-full px-2.5 py-1 text-xs border border-gray-300 dark:border-borderGray rounded-md bg-white dark:bg-black/20 text-gray-700 dark:text-white outline-none focus:border-primaryBtn">
+                            <button onclick="limparFiltroLdap('picking')" title="Limpar filtro" class="px-2 py-1 text-xs font-bold border border-gray-300 dark:border-borderGray rounded-md bg-gray-100 dark:bg-black/30 hover:bg-gray-200 dark:hover:bg-black/50 text-gray-600 dark:text-gray-300">×</button>
+                        </div>
+                    </div>
+
+                    <!-- Linha de Resumo Estatístico Picking -->
+                    <p class="text-xs text-gray-500 dark:text-darkText mb-4" id="resumo-tempo-picking">
+                        <strong class="text-gray-700 dark:text-gray-200">0 operários</strong> · média de tempo: <strong class="text-gray-700 dark:text-gray-200">0.0 min</strong> · mediana <strong class="text-gray-700 dark:text-gray-200">0.0 min</strong>
+                    </p>
+
+                    <!-- Gráfico de Barras Horizontais Picking -->
+                    <div class="relative w-full flex-1" id="container-chart-picking" style="min-height: 280px;">
+                        <canvas id="chart-tempo-picking"></canvas>
+                    </div>
+                </div>
+
+                <!-- CARD / MODAL SEPARADO: PACKING -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl shadow-sm border border-borderGray/20 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                            <i data-lucide="package-check" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Tempo de Auditoria - Packing
+                        </h3>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" title="Turno T1: 06:20 às 15:50 com desconto de 1h de almoço">
+                                T1 (06:20–15:50) · -1h almoço
+                            </span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                                Exclui ADM
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Filtros Packing -->
+                    <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                        <select id="filtro-periodo-packing" onchange="atualizarGraficosAuditoria()" class="px-2.5 py-1 text-xs font-semibold border border-gray-300 dark:border-borderGray rounded-md bg-white dark:bg-black/30 text-gray-700 dark:text-gray-200 outline-none cursor-pointer">
+                            <option value="todos">Todos os dias</option>
+                            <option value="hoje">Por dia (Hoje)</option>
+                            <option value="semana">Últimos 7 dias</option>
+                        </select>
+
+                        <select id="filtro-semana-packing" onchange="atualizarGraficosAuditoria()" class="px-2.5 py-1 text-xs font-semibold border border-gray-300 dark:border-borderGray rounded-md bg-white dark:bg-black/30 text-gray-700 dark:text-gray-200 outline-none cursor-pointer">
+                            <option value="todas">Todas as datas</option>
+                        </select>
+
+                        <div class="relative flex-1 min-w-[130px] flex items-center gap-1">
+                            <input type="text" id="filtro-ldap-packing" oninput="atualizarGraficosAuditoria()" placeholder="filtrar por ldap..." class="w-full px-2.5 py-1 text-xs border border-gray-300 dark:border-borderGray rounded-md bg-white dark:bg-black/20 text-gray-700 dark:text-white outline-none focus:border-primaryBtn">
+                            <button onclick="limparFiltroLdap('packing')" title="Limpar filtro" class="px-2 py-1 text-xs font-bold border border-gray-300 dark:border-borderGray rounded-md bg-gray-100 dark:bg-black/30 hover:bg-gray-200 dark:hover:bg-black/50 text-gray-600 dark:text-gray-300">×</button>
+                        </div>
+                    </div>
+
+                    <!-- Linha de Resumo Estatístico Packing -->
+                    <p class="text-xs text-gray-500 dark:text-darkText mb-4" id="resumo-tempo-packing">
+                        <strong class="text-gray-700 dark:text-gray-200">0 operários</strong> · média de tempo: <strong class="text-gray-700 dark:text-gray-200">0.0 min</strong> · mediana <strong class="text-gray-700 dark:text-gray-200">0.0 min</strong>
+                    </p>
+
+                    <!-- Gráfico de Barras Horizontais Packing -->
+                    <div class="relative w-full flex-1" id="container-chart-packing" style="min-height: 280px;">
+                        <canvas id="chart-tempo-packing"></canvas>
+                    </div>
+                </div>
+
+            </div>
         </section>
 
-        <!-- ABA 2 -->
+        <!-- ABA 2: MONITORAMENTO DIÁRIO -->
         <section id="tab-monitoramento-diario" class="page-section hidden">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-xl font-bold dark:text-white">Casos de Hoje</h2>
                 <div class="flex gap-2">
-                    <input type="text" placeholder="Buscar ID, TOTE, MELI..." class="p-2 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-64">
-                    <select class="p-2 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
+                    <input type="text" id="busca-diaria" oninput="renderizarListaOperacao()" placeholder="Buscar ID, TOTE, MELI..." class="p-2 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-64">
+                    <select id="filtro-status-diario" onchange="renderizarListaOperacao()" class="p-2 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
                         <option value="">Todos os Status</option>
                         <option value="pendente">Pendente</option>
-                        <option value="concluido">Concluído</option>
+                        <option value="aguardando auditoria packing">Pendente Packing</option>
+                        <option value="auditado">Concluído</option>
                     </select>
                 </div>
             </div>
 
             <div class="grid gap-3" id="lista-operacao">
-                <div class="bg-lightCard dark:bg-darkCard p-4 rounded-xl border border-borderGray/30 shadow-sm flex justify-between items-center">
-                    <div class="flex items-center gap-6">
-                        <span class="px-2 py-1 bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200 text-xs font-bold rounded">Pendente</span>
-                        <div>
-                            <p class="text-sm"><b>TOTE:</b> MU-TT-RC-24E-8A2 | <b>MELI:</b> UXKG70006 | <b>MZ:</b> MZ-0-013-008</p>
-                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">Operador: João Silva | ETD: 12:00</p>
-                        </div>
-                    </div>
-                    <button class="px-4 py-1.5 bg-primaryBtn text-white rounded text-xs font-bold hover:bg-blue-900 transition-colors">Auditar</button>
-                </div>
+                <!-- Preenchido dinamicamente pelo Firebase -->
             </div>
         </section>
 
     </main>
+
+    <!-- MODAL DE AUDITORIA (CRONÔMETRO DESDE O CLIQUE EM "AUDITAR" · REGRA TURNO T1 + -1H ALMOÇO) -->
+    <div id="modal-auditoria-timer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-lightCard dark:bg-darkCard w-full max-w-md rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden">
+            <div class="bg-primaryBtn px-6 py-4 flex justify-between items-center text-white">
+                <div>
+                    <h3 class="font-extrabold text-base" id="modal-audit-titulo">Auditoria em Andamento</h3>
+                    <p class="text-[11px] text-blue-200" id="modal-audit-subtitulo">Turno T1 (06:20–15:50) · Desconto automático de 1h de almoço</p>
+                </div>
+                <button onclick="cancelarModalAuditoria()" class="p-1.5 rounded-lg hover:bg-blue-900 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-blue-50 dark:bg-black/30 border border-blue-200 dark:border-blue-900/40 rounded-xl p-4 text-center">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Tempo Líquido Decorrido (T1)</span>
+                    <div class="text-4xl font-black text-primaryBtn dark:text-white mt-1 font-mono" id="cronometro-auditoria-display">00:00</div>
+                    <p class="text-[10px] text-gray-500 dark:text-gray-400 mt-1" id="aviso-almoco-cronometro">Janela de almoço (1h) descontada automaticamente</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">LDAP do Auditor (usuário "adm" não entra nas métricas)</label>
+                    <input type="text" id="input-audit-ldap" placeholder="Ex: skuhkuhn" class="w-full p-2.5 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">Resultado da Auditoria</label>
+                    <select id="input-audit-resultado" class="w-full p-2.5 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none">
+                        <option value="Sem divergência">Sem divergência</option>
+                        <option value="Picking Massivo">Picking Massivo</option>
+                        <option value="Meli divergente">Meli divergente</option>
+                        <option value="Inversão de tote">Inversão de tote</option>
+                        <option value="Packing não bipou todas as unidades">Packing não bipou todas as unidades</option>
+                        <option value="Inconclusivo">Inconclusivo</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-gray-50 dark:bg-black/20 border-t border-borderGray/20 flex justify-end gap-2">
+                <button onclick="cancelarModalAuditoria()" class="px-4 py-2 text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-black/40 rounded-lg">Cancelar</button>
+                <button onclick="finalizarAuditoriaCronometrada()" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow">Concluir Auditoria</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL: ÁREA DE ATENÇÃO (MZ0, MZ1, MZ2, MZ3, HV) -->
     <div id="modal-area-atencao" onclick="fecharModalAreaAtencao(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
@@ -315,7 +445,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         
         lucide.createIcons();
 
@@ -330,10 +460,28 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
+        // =========================================================================
+        // CONSTANTES DO TURNO T1 (06:20 às 15:50) E INTERVALO DE ALMOÇO (1 HORA)
+        // =========================================================================
+        const TURNO_T1_INICIO_MIN = 6 * 60 + 20;  // 06:20 -> 380 min
+        const TURNO_T1_FIM_MIN    = 15 * 60 + 50; // 15:50 -> 950 min
+        const ALMOCO_INICIO_MIN   = 11 * 60 + 30; // 11:30 -> 690 min (janela padrão de almoço T1)
+        const ALMOCO_FIM_MIN      = 12 * 60 + 30; // 12:30 -> 750 min (1 hora exata = 60 min)
+        const DURACAO_ALMOCO_MS   = 60 * 60 * 1000; // 1 hora em milissegundos
+
         let tarefasCache = [];
         let chartCulpabilidadeInstance = null;
         let chartEtdInstance = null;
+        let chartTempoPickingInstance = null;
+        let chartTempoPackingInstance = null;
         let rankingAreasCache = [];
+
+        let auditoriaAtiva = {
+            id: null,
+            etapa: 'picking',
+            inicioMs: null,
+            intervalo: null
+        };
 
         onSnapshot(collection(db, "tarefas"), (snapshot) => {
             tarefasCache = [];
@@ -341,22 +489,170 @@
                 tarefasCache.push({ id: docRef.id, ...docRef.data() });
             });
             atualizarNumerosGerais();
+            renderizarListaOperacao();
         });
 
         const isVazio = (val) => !val || String(val).trim() === '' || String(val).trim() === '-';
 
-        // Identifica e normaliza a zona (MZ0, MZ1, MZ2, MZ3 ou HV) a partir do registro
+        // Verifica se o usuário é ADM (não entra nas métricas)
+        function isUsuarioAdm(nomeUsuario) {
+            if (!nomeUsuario) return true;
+            const limpo = String(nomeUsuario).trim().toLowerCase();
+            if (limpo === '' || limpo === '-' || limpo === 'adm' || limpo === 'admin' || limpo === 'administrador') {
+                return true;
+            }
+            if (/^adm\b|\badm$/.test(limpo)) {
+                return true;
+            }
+            return false;
+        }
+
+        function parseTimestampMs(val) {
+            if (!val) return null;
+            if (typeof val === 'number') return val;
+            if (typeof val === 'object' && typeof val.toDate === 'function') {
+                return val.toDate().getTime();
+            }
+            if (val instanceof Date) return val.getTime();
+            if (typeof val === 'string') {
+                const brMatch = val.match(/(\d{2})\/(\d{2})\/(\d{4})[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+                if (brMatch) {
+                    const [, dia, mes, ano, hr, min, seg] = brMatch;
+                    return new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hr), Number(min), Number(seg || 0)).getTime();
+                }
+                const parsed = Date.parse(val);
+                if (!isNaN(parsed)) return parsed;
+            }
+            return null;
+        }
+
+        // Calcula o tempo líquido em minutos considerando APENAS o Turno T1 (06:20 às 15:50)
+        // e descontando 1 hora (60 min) de almoço
+        function calcularTempoLiquidoTurnoT1Minutos(inicioMs, fimMs) {
+            if (!inicioMs || !fimMs || fimMs <= inicioMs) return null;
+
+            let totalMsLiquido = 0;
+
+            // Percorre cada dia coberto pelo intervalo (normalmente mesmo dia)
+            const cursorDia = new Date(inicioMs);
+            cursorDia.setHours(0, 0, 0, 0);
+
+            const diaFinal = new Date(fimMs);
+            diaFinal.setHours(0, 0, 0, 0);
+
+            while (cursorDia.getTime() <= diaFinal.getTime()) {
+                const ano = cursorDia.getFullYear();
+                const mes = cursorDia.getMonth();
+                const dia = cursorDia.getDate();
+
+                // Janela do Turno T1 neste dia: 06:20 até 15:50
+                const t1InicioDiaMs = new Date(ano, mes, dia, 6, 20, 0, 0).getTime();
+                const t1FimDiaMs    = new Date(ano, mes, dia, 15, 50, 0, 0).getTime();
+
+                // Interseção do tempo da auditoria com o expediente do Turno T1
+                const efetivoInicio = Math.max(inicioMs, t1InicioDiaMs);
+                const efetivoFim    = Math.min(fimMs, t1FimDiaMs);
+
+                if (efetivoFim > efetivoInicio) {
+                    let duracaoDiaMs = efetivoFim - efetivoInicio;
+
+                    // Janela de 1h de almoço (11:30 às 12:30)
+                    const almocoInicioMs = new Date(ano, mes, dia, 11, 30, 0, 0).getTime();
+                    const almocoFimMs    = new Date(ano, mes, dia, 12, 30, 0, 0).getTime();
+
+                    const sobreposicaoAlmoco = Math.max(
+                        0,
+                        Math.min(efetivoFim, almocoFimMs) - Math.max(efetivoInicio, almocoInicioMs)
+                    );
+
+                    if (sobreposicaoAlmoco > 0) {
+                        duracaoDiaMs -= sobreposicaoAlmoco;
+                    } else if (duracaoDiaMs > DURACAO_ALMOCO_MS) {
+                        // Caso o operador tenha tirado sua 1h de almoço em horário alternado dentro do T1
+                        // e a auditoria ficou aberta atravessando o intervalo (> 60 min), desconta 1h
+                        duracaoDiaMs -= DURACAO_ALMOCO_MS;
+                    }
+
+                    totalMsLiquido += Math.max(0, duracaoDiaMs);
+                }
+
+                cursorDia.setDate(cursorDia.getDate() + 1);
+            }
+
+            if (totalMsLiquido <= 0) return null;
+            return totalMsLiquido / 60000; // Converte para minutos
+        }
+
+        // Extrai o tempo em minutos a partir do clique em "Auditar" já aplicando a regra do Turno T1 e -1h de almoço
+        function calcularMinutosAuditoria(t, etapa) {
+            if (etapa === 'picking') {
+                // Prioriza cálculo exato pelos timestamps (clique em Auditar -> conclusão) com regra T1 + -1h almoço
+                const inicio = parseTimestampMs(t.inicioAuditoriaPicking || t.inicio_auditoria_picking || t.inicioAuditoria || t.clicouAuditarEm);
+                const fim = parseTimestampMs(t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.fimAuditoria);
+                if (inicio && fim && fim > inicio) {
+                    return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
+                }
+
+                // Fallback caso o documento possua apenas duração pré-calculada
+                if (typeof t.tempoAuditoriaPickingMin === 'number') {
+                    return t.tempoAuditoriaPickingMin > 60 ? t.tempoAuditoriaPickingMin - 60 : t.tempoAuditoriaPickingMin;
+                }
+                if (typeof t.tempo_auditoria_picking === 'number') {
+                    return t.tempo_auditoria_picking > 60 ? t.tempo_auditoria_picking - 60 : t.tempo_auditoria_picking;
+                }
+                if (typeof t.tempoAuditoriaPickingSeg === 'number') {
+                    const mins = t.tempoAuditoriaPickingSeg / 60;
+                    return mins > 60 ? mins - 60 : mins;
+                }
+            } else {
+                // PACKING
+                const inicio = parseTimestampMs(t.inicioAuditoriaPacking || t.inicio_auditoria_packing || t.clicouAuditarPackingEm);
+                const fim = parseTimestampMs(t.fimAuditoriaPacking || t.fim_auditoria_packing || t.dataAuditoriaPacking || t.data_auditoria_packing);
+                if (inicio && fim && fim > inicio) {
+                    return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
+                }
+
+                if (typeof t.tempoAuditoriaPackingMin === 'number') {
+                    return t.tempoAuditoriaPackingMin > 60 ? t.tempoAuditoriaPackingMin - 60 : t.tempoAuditoriaPackingMin;
+                }
+                if (typeof t.tempo_auditoria_packing === 'number') {
+                    return t.tempo_auditoria_packing > 60 ? t.tempo_auditoria_packing - 60 : t.tempo_auditoria_packing;
+                }
+                if (typeof t.tempoAuditoriaPackingSeg === 'number') {
+                    const mins = t.tempoAuditoriaPackingSeg / 60;
+                    return mins > 60 ? mins - 60 : mins;
+                }
+            }
+            return null;
+        }
+
+        function extrairDataIsoRegistro(t, etapa) {
+            const candidatos = etapa === 'picking'
+                ? [t.fimAuditoriaPicking, t.dataAuditoriaPicking, t.data_auditoria, t.inicioAuditoriaPicking, t.dataCriacao, t.data]
+                : [t.fimAuditoriaPacking, t.dataAuditoriaPacking, t.data_auditoria_packing, t.inicioAuditoriaPacking, t.dataCriacao, t.data];
+
+            for (const c of candidatos) {
+                const ms = parseTimestampMs(c);
+                if (ms) {
+                    const d = new Date(ms);
+                    const ano = d.getFullYear();
+                    const mes = String(d.getMonth() + 1).padStart(2, '0');
+                    const dia = String(d.getDate()).padStart(2, '0');
+                    return `${ano}-${mes}-${dia}`;
+                }
+            }
+            return null;
+        }
+
         function extrairZonaMZ(t) {
             const candidatos = [t.mz, t.area, t.zona, t.endereco, t.localizacao];
             for (const val of candidatos) {
                 if (!val) continue;
                 const str = String(val).toUpperCase().trim();
                 
-                // Verifica HV
                 if (str === 'HV' || str.startsWith('HV-') || str.startsWith('HV ') || /\bHV\b/.test(str)) {
                     return 'HV';
                 }
-                // Verifica MZ-0 / MZ0 até MZ-3 / MZ3
                 const matchMz = str.match(/MZ[-\s]?([0-3])\b/);
                 if (matchMz) {
                     return `MZ${matchMz[1]}`;
@@ -365,7 +661,6 @@
             return null;
         }
 
-        // Extração de hora que lê o padrão exato da data/hora registrado no documento
         function extrairHoraDoItem(t) {
             for (const key of Object.keys(t)) {
                 const val = t[key];
@@ -402,7 +697,6 @@
         }
 
         function atualizarNumerosGerais() {
-            // REGRA 1: Volume total = Todos os registros - cycle manual
             const tarefasValidas = tarefasCache.filter(t => {
                 const res = (t.resultado_auditoria || '').trim().toLowerCase();
                 const manual = isVazio(t.tote) && isVazio(t.meli) && isVazio(t.etd) && res === 'cycle';
@@ -416,7 +710,6 @@
             let cycleTotal = 0, cycleManual = 0, cyclePicking = 0;
             const mapCulp = {};
 
-            // Contagem específica das zonas solicitadas: MZ0, MZ1, MZ2, MZ3, HV
             const contagemAreas = {
                 'MZ0': 0,
                 'MZ1': 0,
@@ -440,7 +733,6 @@
                 const isManual = isVazio(t.tote) && isVazio(t.meli) && isVazio(t.etd) && resultadoAuditoriaLower === 'cycle';
                 const isPickingCycle = !isVazio(t.tote) && !isVazio(t.meli) && !isVazio(t.etd) && resultadoAuditoriaLower !== 'cycle' && t.status_fisico === 'Nao';
 
-                // Contabiliza MZ (exceto cycle manual sem endereço)
                 if (!isManual) {
                     const zona = extrairZonaMZ(t);
                     if (zona && contagemAreas.hasOwnProperty(zona)) {
@@ -448,7 +740,6 @@
                     }
                 }
 
-                // Cycles
                 if (isManual) {
                     cycleManual++;
                     cycleTotal++;
@@ -457,11 +748,9 @@
                     cycleTotal++;
                 }
 
-                // Pendentes
                 if (status === 'pendente') pendentesPicking++;
                 if (status === 'aguardando auditoria packing') pendentesPacking++;
 
-                // REGRA 2: Auditorias Concluídas
                 const isAuditado = (status === 'auditado');
                 const isLostSalvo = (status === 'lost salvo');
                 const isLostNaoLoc = (status === 'lost não localizado' || status === 'lost nao localizado');
@@ -470,17 +759,14 @@
                     auditados++;
                 }
 
-                // Indicadores de Lost
                 if (isLostSalvo) lostSalvo++;
                 if (isLostNaoLoc) lostNaoLocalizado++;
 
-                // REGRA 3: Divergência Picking
                 const isInversaoTote = (resultadoAuditoriaLower === 'inversão de tote' || resultadoAuditoriaLower === 'inversao de tote');
                 if (t.status_fisico === 'Nao' || isInversaoTote) {
                     divPicking++;
                 }
 
-                // REGRA 4: Divergência Packing
                 if (resultadoAuditoriaLower !== 'aguardando' && 
                     resultadoAuditoriaLower !== 'sem divergência' && 
                     resultadoAuditoriaLower !== 'sem divergencia' && 
@@ -492,7 +778,6 @@
                     }
                 }
 
-                // Mapeamento para gráfico de Culpabilidade
                 const ignorarValores = ['aguardando', 'sem divergência', 'sem divergencia', 'cycle'];
                 let culpabilidadeAtual = resultadoAuditoria;
                 if (culpabilidadeAtual.toLowerCase() === 'inconclusivo') culpabilidadeAtual = 'Inconclusivo';
@@ -512,7 +797,6 @@
                 }
             });
 
-            // Ordena ranking das áreas (MZ0, MZ1, MZ2, MZ3, HV) do maior para o menor
             rankingAreasCache = Object.entries(contagemAreas)
                 .map(([zona, qtd]) => ({ zona, qtd }))
                 .sort((a, b) => b.qtd - a.qtd);
@@ -520,7 +804,6 @@
             const totalAreasMapeadas = rankingAreasCache.reduce((acc, item) => acc + item.qtd, 0);
             const topArea = rankingAreasCache[0];
 
-            // Atualização dos elementos do DOM
             const atualizaDado = (id, valor) => {
                 const elemento = document.getElementById(id);
                 if (elemento) elemento.innerText = valor;
@@ -539,7 +822,6 @@
             atualizaDado('val-cycle-manual', cycleManual);
             atualizaDado('val-cycle-picking', cyclePicking);
 
-            // Atualiza Card de Área de Atenção
             if (topArea && topArea.qtd > 0) {
                 const pctTop = totalAreasMapeadas > 0 ? ((topArea.qtd / totalAreasMapeadas) * 100).toFixed(1) : 0;
                 atualizaDado('val-area-atencao-nome', topArea.zona);
@@ -551,12 +833,352 @@
                 atualizaDado('val-area-atencao-pct', '0%');
             }
 
-            // Atualiza dados internos do Modal de Área de Atenção
             atualizarConteudoModalAreaAtencao(totalAreasMapeadas);
-
             renderizarGraficoCulpabilidade(mapCulp);
             renderizarGraficoEtdPico(tarefasValidas);
+
+            popularSelectDatasAuditoria('picking');
+            popularSelectDatasAuditoria('packing');
+            window.atualizarGraficosAuditoria();
         }
+
+        function popularSelectDatasAuditoria(etapa) {
+            const selectEl = document.getElementById(`filtro-semana-${etapa}`);
+            if (!selectEl) return;
+            const valorAtual = selectEl.value;
+
+            const datasSet = new Set();
+            tarefasCache.forEach(t => {
+                const usuario = etapa === 'picking'
+                    ? (t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
+                    : (t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
+
+                if (isUsuarioAdm(usuario)) return;
+                const mins = calcularMinutosAuditoria(t, etapa);
+                if (mins !== null && mins > 0) {
+                    const dataIso = extrairDataIsoRegistro(t, etapa);
+                    if (dataIso) datasSet.add(dataIso);
+                }
+            });
+
+            const datasOrdenadas = Array.from(datasSet).sort((a, b) => b.localeCompare(a));
+            selectEl.innerHTML = `<option value="todas">Todas as datas</option>`;
+            datasOrdenadas.forEach(d => {
+                const [ano, mes, dia] = d.split('-');
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = `dia ${dia}/${mes}`;
+                selectEl.appendChild(opt);
+            });
+
+            if (datasOrdenadas.includes(valorAtual)) {
+                selectEl.value = valorAtual;
+            }
+        }
+
+        window.atualizarGraficosAuditoria = function() {
+            renderizarModalTempoAuditoria('picking');
+            renderizarModalTempoAuditoria('packing');
+        };
+
+        window.limparFiltroLdap = function(etapa) {
+            const input = document.getElementById(`filtro-ldap-${etapa}`);
+            if (input) {
+                input.value = '';
+                window.atualizarGraficosAuditoria();
+            }
+        };
+
+        function renderizarModalTempoAuditoria(etapa) {
+            const filtroPeriodo = document.getElementById(`filtro-periodo-${etapa}`)?.value || 'todos';
+            const filtroDataEspecifica = document.getElementById(`filtro-semana-${etapa}`)?.value || 'todas';
+            const filtroLdap = (document.getElementById(`filtro-ldap-${etapa}`)?.value || '').trim().toLowerCase();
+
+            const hoje = new Date();
+            const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+            const seteDiasAtrasMs = Date.now() - (7 * 24 * 60 * 60 * 1000);
+
+            const mapaOperarios = {};
+
+            tarefasCache.forEach(t => {
+                const usuarioBruto = etapa === 'picking'
+                    ? (t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
+                    : (t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
+
+                // Regra explícita: o usuário ADM não conta, não entra
+                if (isUsuarioAdm(usuarioBruto)) return;
+
+                const ldap = String(usuarioBruto).trim().toLowerCase();
+                if (filtroLdap && !ldap.includes(filtroLdap)) return;
+
+                // Calcula minutos já dentro do Turno T1 (06:20 - 15:50) e descontando 1h de almoço
+                const minutos = calcularMinutosAuditoria(t, etapa);
+                if (minutos === null || isNaN(minutos) || minutos <= 0) return;
+
+                const dataIso = extrairDataIsoRegistro(t, etapa);
+                if (filtroDataEspecifica !== 'todas' && dataIso !== filtroDataEspecifica) return;
+                if (filtroPeriodo === 'hoje' && dataIso !== hojeIso) return;
+                if (filtroPeriodo === 'semana' && dataIso) {
+                    const msData = new Date(dataIso + 'T00:00:00').getTime();
+                    if (msData < seteDiasAtrasMs) return;
+                }
+
+                if (!mapaOperarios[ldap]) {
+                    mapaOperarios[ldap] = {
+                        ldap,
+                        somaMinutos: 0,
+                        qtdAuditorias: 0
+                    };
+                }
+                mapaOperarios[ldap].somaMinutos += minutos;
+                mapaOperarios[ldap].qtdAuditorias += 1;
+            });
+
+            const listaOperarios = Object.values(mapaOperarios).map(op => ({
+                ldap: op.ldap,
+                mediaMin: op.somaMinutos / op.qtdAuditorias,
+                totalMin: op.somaMinutos,
+                qtd: op.qtdAuditorias
+            })).sort((a, b) => a.mediaMin - b.mediaMin);
+
+            const resumoEl = document.getElementById(`resumo-tempo-${etapa}`);
+            const totalOps = listaOperarios.length;
+            let mediaGeral = 0;
+            let medianaGeral = 0;
+
+            if (totalOps > 0) {
+                const somaMedias = listaOperarios.reduce((acc, item) => acc + item.mediaMin, 0);
+                mediaGeral = somaMedias / totalOps;
+
+                const valoresOrdenados = listaOperarios.map(i => i.mediaMin).sort((a, b) => a - b);
+                const meio = Math.floor(valoresOrdenados.length / 2);
+                medianaGeral = valoresOrdenados.length % 2 !== 0
+                    ? valoresOrdenados[meio]
+                    : (valoresOrdenados[meio - 1] + valoresOrdenados[meio]) / 2;
+            }
+
+            if (resumoEl) {
+                resumoEl.innerHTML = `<strong class="text-gray-700 dark:text-gray-200">${totalOps} operários</strong> · média de tempo: <strong class="text-gray-700 dark:text-gray-200">${mediaGeral.toFixed(1)} min</strong> · mediana <strong class="text-gray-700 dark:text-gray-200">${medianaGeral.toFixed(1)} min</strong>`;
+            }
+
+            const containerEl = document.getElementById(`container-chart-${etapa}`);
+            if (containerEl) {
+                const alturaCalculada = Math.max(260, listaOperarios.length * 32 + 50);
+                containerEl.style.height = `${alturaCalculada}px`;
+            }
+
+            const ctx = document.getElementById(`chart-tempo-${etapa}`);
+            if (!ctx) return;
+
+            if (etapa === 'picking' && chartTempoPickingInstance) chartTempoPickingInstance.destroy();
+            if (etapa === 'packing' && chartTempoPackingInstance) chartTempoPackingInstance.destroy();
+
+            const isDarkMode = document.documentElement.classList.contains('dark');
+            const corTexto = isDarkMode ? '#d1d5db' : '#374151';
+            const corGrade = isDarkMode ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)';
+
+            const labels = listaOperarios.map(op => `${op.ldap} (${op.qtd}x)`);
+            const dados = listaOperarios.map(op => Number(op.mediaMin.toFixed(2)));
+            const limiteCor = mediaGeral > 0 ? mediaGeral : 5;
+            const coresBarras = listaOperarios.map(op => op.mediaMin <= limiteCor ? '#00a650' : '#ff7733');
+
+            const novaInstancia = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length > 0 ? labels : ['Sem registros no Turno T1'],
+                    datasets: [{
+                        label: 'Tempo médio líquido (min)',
+                        data: dados.length > 0 ? dados : [0],
+                        backgroundColor: coresBarras.length > 0 ? coresBarras : ['#9ca3af'],
+                        borderRadius: 3,
+                        barPercentage: 0.72,
+                        categoryPercentage: 0.85
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (listaOperarios.length === 0) return ' Nenhuma auditoria cronometrada no T1';
+                                    const op = listaOperarios[context.dataIndex];
+                                    return ` Tempo médio T1: ${op.mediaMin.toFixed(2)} min (${op.qtd} auditorias · total ${op.totalMin.toFixed(1)} min)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: corGrade },
+                            ticks: {
+                                color: corTexto,
+                                font: { size: 11 }
+                            },
+                            title: {
+                                display: true,
+                                text: 'tempo líquido de auditoria - T1 (minutos)',
+                                color: corTexto,
+                                font: { size: 11, weight: '600' }
+                            }
+                        },
+                        y: {
+                            grid: { color: corGrade },
+                            ticks: {
+                                color: corTexto,
+                                font: { size: 11, weight: '500' }
+                            }
+                        }
+                    }
+                }
+            });
+
+            if (etapa === 'picking') chartTempoPickingInstance = novaInstancia;
+            else chartTempoPackingInstance = novaInstancia;
+        }
+
+        // --- LÓGICA DA ABA MONITORAMENTO DIÁRIO E CRONÔMETRO AO CLICAR EM "AUDITAR" ---
+        window.renderizarListaOperacao = function() {
+            const listaEl = document.getElementById('lista-operacao');
+            if (!listaEl) return;
+
+            const termo = (document.getElementById('busca-diaria')?.value || '').trim().toLowerCase();
+            const statusFiltro = (document.getElementById('filtro-status-diario')?.value || '').trim().toLowerCase();
+
+            const filtradas = tarefasCache.filter(t => {
+                const st = (t.status || 'pendente').toLowerCase().trim();
+                if (statusFiltro && st !== statusFiltro) return false;
+                if (termo) {
+                    const textoBusca = `${t.id || ''} ${t.tote || ''} ${t.meli || ''} ${t.mz || ''}`.toLowerCase();
+                    if (!textoBusca.includes(termo)) return false;
+                }
+                return true;
+            });
+
+            listaEl.innerHTML = '';
+
+            if (filtradas.length === 0) {
+                listaEl.innerHTML = `<div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task encontrada para os filtros selecionados.</div>`;
+                return;
+            }
+
+            filtradas.slice(0, 50).forEach(t => {
+                const st = (t.status || 'Pendente');
+                const stLower = st.toLowerCase().trim();
+                const isPacking = stLower === 'aguardando auditoria packing';
+                const etapa = isPacking ? 'packing' : 'picking';
+
+                let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200';
+                if (stLower === 'auditado' || stLower.includes('lost')) {
+                    badgeClass = 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200';
+                } else if (isPacking) {
+                    badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
+                }
+
+                const card = document.createElement('div');
+                card.className = 'bg-lightCard dark:bg-darkCard p-4 rounded-xl border border-borderGray/30 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3';
+                card.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <span class="px-2.5 py-1 ${badgeClass} text-xs font-bold rounded capitalize">${st}</span>
+                        <div>
+                            <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
+                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">Operador: ${t.operador || 'N/A'} | ETD: ${t.etd || '--:--'}</p>
+                        </div>
+                    </div>
+                    <button onclick="iniciarAuditoriaComTimer('${t.id}', '${etapa}')" class="px-4 py-1.5 bg-primaryBtn text-white rounded text-xs font-bold hover:bg-blue-900 transition-colors self-end sm:self-center">
+                        Auditar ${isPacking ? '(Packing)' : '(Picking)'}
+                    </button>
+                `;
+                listaEl.appendChild(card);
+            });
+        };
+
+        window.iniciarAuditoriaComTimer = async function(taskId, etapa) {
+            const agoraMs = Date.now();
+            auditoriaAtiva = {
+                id: taskId,
+                etapa: etapa,
+                inicioMs: agoraMs,
+                intervalo: null
+            };
+
+            try {
+                const ref = doc(db, "tarefas", taskId);
+                if (etapa === 'picking') {
+                    await updateDoc(ref, { inicioAuditoriaPicking: agoraMs });
+                } else {
+                    await updateDoc(ref, { inicioAuditoriaPacking: agoraMs });
+                }
+            } catch (err) {
+                console.warn("Aviso ao registrar início da auditoria:", err);
+            }
+
+            document.getElementById('modal-audit-titulo').innerText = `Auditoria - ${etapa === 'picking' ? 'Picking' : 'Packing'}`;
+            document.getElementById('cronometro-auditoria-display').innerText = '00:00';
+            document.getElementById('input-audit-ldap').value = '';
+
+            const modal = document.getElementById('modal-auditoria-timer');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            auditoriaAtiva.intervalo = setInterval(() => {
+                const agora = Date.now();
+                const minsLiquidos = calcularTempoLiquidoTurnoT1Minutos(auditoriaAtiva.inicioMs, agora);
+                const totalSegundos = minsLiquidos !== null ? Math.floor(minsLiquidos * 60) : 0;
+                const mins = String(Math.floor(totalSegundos / 60)).padStart(2, '0');
+                const segs = String(totalSegundos % 60).padStart(2, '0');
+                document.getElementById('cronometro-auditoria-display').innerText = `${mins}:${segs}`;
+            }, 1000);
+        };
+
+        window.cancelarModalAuditoria = function() {
+            if (auditoriaAtiva.intervalo) clearInterval(auditoriaAtiva.intervalo);
+            const modal = document.getElementById('modal-auditoria-timer');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.finalizarAuditoriaCronometrada = async function() {
+            const ldap = document.getElementById('input-audit-ldap').value.trim();
+            const resultado = document.getElementById('input-audit-resultado').value;
+            if (!ldap) {
+                alert("Informe seu LDAP antes de concluir a auditoria.");
+                return;
+            }
+
+            const fimMs = Date.now();
+            const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(auditoriaAtiva.inicioMs, fimMs);
+            const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
+
+            try {
+                const ref = doc(db, "tarefas", auditoriaAtiva.id);
+                if (auditoriaAtiva.etapa === 'picking') {
+                    await updateDoc(ref, {
+                        status: 'auditado',
+                        resultado_auditoria: resultado,
+                        auditadoPickingPor: ldap,
+                        fimAuditoriaPicking: fimMs,
+                        tempoAuditoriaPickingMin: duracaoMinutos
+                    });
+                } else {
+                    await updateDoc(ref, {
+                        status: 'auditado',
+                        resultado_auditoria: resultado,
+                        auditadoPackingPor: ldap,
+                        fimAuditoriaPacking: fimMs,
+                        tempoAuditoriaPackingMin: duracaoMinutos
+                    });
+                }
+            } catch (err) {
+                console.error("Erro ao salvar auditoria:", err);
+            }
+
+            window.cancelarModalAuditoria();
+        };
 
         function atualizarConteudoModalAreaAtencao(totalMapeado) {
             const listaContainer = document.getElementById('modal-lista-mzs');
@@ -627,10 +1249,10 @@
             }
         };
 
-        // Fecha modal com tecla ESC
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 window.fecharModalAreaAtencao();
+                window.cancelarModalAuditoria();
             }
         });
 
@@ -908,6 +1530,7 @@
                 chartEtdInstance.options.scales.yVolume.grid.color = corGrade;
                 chartEtdInstance.update();
             }
+            window.atualizarGraficosAuditoria();
         };
 
         document.querySelectorAll('.nav-btn').forEach(btn => {
