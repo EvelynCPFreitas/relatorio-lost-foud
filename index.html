@@ -696,8 +696,8 @@
         const isVazio = (val) => !val || String(val).trim() === '' || String(val).trim() === '-';
 
         function isUsuarioAdm(nomeUsuario) {
-            if (!nomeUsuario) return true;
-            const limpo = String(nomeUsuario).trim().toLowerCase();
+            if (!nomeUsuario || typeof nomeUsuario !== 'string') return true;
+            const limpo = nomeUsuario.trim().toLowerCase();
             const semParenteses = limpo.replace(/\s*\([^)]*\)/g, '').trim();
 
             if (
@@ -707,8 +707,11 @@
                 limpo === 'adm' ||
                 limpo === 'admin' ||
                 limpo === 'administrador' ||
+                limpo === 'timestamp' ||
+                limpo === '[object object]' ||
                 limpo === 'evelyn (admin)' ||
-                semParenteses === 'evelyn'
+                semParenteses === 'evelyn' ||
+                semParenteses === 'timestamp'
             ) {
                 return true;
             }
@@ -721,9 +724,12 @@
         }
 
         function limparLoginTexto(val) {
-            if (!val) return null;
-            const limpo = String(val).replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-            return limpo || null;
+            if (!val || typeof val !== 'string') return null;
+            const limpo = val.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+            if (!limpo || limpo === 'timestamp' || limpo === '[object object]' || /^\d+$/.test(limpo)) {
+                return null;
+            }
+            return limpo;
         }
 
         function extrairTimestampPorCampos(t, camposDiretos, regexChave) {
@@ -765,7 +771,7 @@
                 : [t.loginAuditoriaPacking, t.login_auditoria_packing, t.auditadoPackingPor, t.auditorPacking, t.usuarioPacking];
 
             for (const val of campos) {
-                if (isUsuarioAdm(val)) continue;
+                if (typeof val !== 'string' || isUsuarioAdm(val)) continue;
                 const login = limparLoginTexto(val);
                 if (login && !isUsuarioAdm(login)) return login;
             }
@@ -775,9 +781,10 @@
                 : /audit.*pack|pack.*login|auditado.*pack/i;
 
             for (const key of Object.keys(t)) {
-                if (regex.test(key) && !/resultado|status|tempo|data|inicio|fim/i.test(key)) {
-                    if (isUsuarioAdm(t[key])) continue;
-                    const login = limparLoginTexto(t[key]);
+                if (regex.test(key) && !/resultado|status|tempo|data|inicio|fim|timestamp|hora|ms|seg|min/i.test(key)) {
+                    const val = t[key];
+                    if (typeof val !== 'string' || isUsuarioAdm(val)) continue;
+                    const login = limparLoginTexto(val);
                     if (login && !isUsuarioAdm(login)) return login;
                 }
             }
@@ -805,17 +812,19 @@
 
                 if (typeof val === 'object') {
                     const ldapObj = val.ldap || val.LDAP || val.usuario;
-                    if (ldapObj && !isUsuarioAdm(ldapObj)) return String(ldapObj).trim().toLowerCase();
+                    if (ldapObj && typeof ldapObj === 'string' && !isUsuarioAdm(ldapObj)) return ldapObj.trim().toLowerCase();
 
                     const nomeObj = val.nome || val.NOME;
-                    if (nomeObj && !isUsuarioAdm(nomeObj)) {
+                    if (nomeObj && typeof nomeObj === 'string' && !isUsuarioAdm(nomeObj)) {
                         const normObj = normalizarTexto(nomeObj);
-                        return mapaNomeParaLdap[normObj] || String(nomeObj).trim().toLowerCase();
+                        return mapaNomeParaLdap[normObj] || nomeObj.trim().toLowerCase();
                     }
                     continue;
                 }
 
-                const texto = String(val).trim();
+                if (typeof val !== 'string') continue;
+
+                const texto = val.trim();
                 if (isUsuarioAdm(texto)) continue;
 
                 const nomeNormalizado = normalizarTexto(texto);
@@ -857,6 +866,9 @@
             if (typeof val === 'number') return val;
             if (typeof val === 'object' && typeof val.toDate === 'function') {
                 return val.toDate().getTime();
+            }
+            if (typeof val === 'object' && typeof val.seconds === 'number') {
+                return val.seconds * 1000;
             }
             if (val instanceof Date) return val.getTime();
             if (typeof val === 'string') {
