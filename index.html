@@ -624,11 +624,53 @@
             return false;
         }
 
-        // Extrai o login do auditor responsável (Picking ou Packing)
+        // Remove a data/hora entre parênteses, ex: "epacheco (06/12/2026 14:24)" -> "epacheco"
+        function limparLoginTexto(val) {
+            if (!val) return null;
+            const limpo = String(val).replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+            return limpo || null;
+        }
+
+        // Busca o primeiro timestamp válido em uma lista de campos (ou por padrão no nome da chave)
+        function extrairTimestampPorCampos(t, camposDiretos, regexChave) {
+            for (const c of camposDiretos) {
+                const ms = parseTimestampMs(t[c]);
+                if (ms) return ms;
+            }
+            if (regexChave) {
+                for (const key of Object.keys(t)) {
+                    if (regexChave.test(key)) {
+                        const ms = parseTimestampMs(t[key]);
+                        if (ms) return ms;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // Extrai o login do auditor responsável (Picking ou Packing) já sem a data/hora
         function extrairLoginAuditor(t, etapa) {
-            return etapa === 'picking'
-                ? (t.loginAuditoriaPicking || t.login_auditoria_picking || t.auditadoPickingPor || t.auditadoPor || t.auditorPicking || t.usuarioPicking)
-                : (t.loginAuditoriaPacking || t.login_auditoria_packing || t.auditadoPackingPor || t.auditorPacking || t.usuarioPacking);
+            const campos = etapa === 'picking'
+                ? [t.loginAuditoriaPicking, t.login_auditoria_picking, t.auditadoPickingPor, t.auditadoPor, t.auditorPicking, t.usuarioPicking]
+                : [t.loginAuditoriaPacking, t.login_auditoria_packing, t.auditadoPackingPor, t.auditorPacking, t.usuarioPacking];
+
+            for (const val of campos) {
+                const login = limparLoginTexto(val);
+                if (login && !isUsuarioAdm(login)) return login;
+            }
+
+            // Fallback: procura qualquer campo no documento que corresponda ao login da etapa
+            const regex = etapa === 'picking'
+                ? /audit.*pick|pick.*login|auditado.*por/i
+                : /audit.*pack|pack.*login|auditado.*pack/i;
+
+            for (const key of Object.keys(t)) {
+                if (regex.test(key) && !/resultado|status|tempo|data|inicio|fim/i.test(key)) {
+                    const login = limparLoginTexto(t[key]);
+                    if (login && !isUsuarioAdm(login)) return login;
+                }
+            }
+            return null;
         }
 
         // Extrai apenas o LDAP (cruzando com a planilha "reps" se necessário) ou o nome caso não tenha LDAP, sempre em minúsculo
@@ -773,71 +815,62 @@
             return totalMsLiquido / 60000;
         }
 
-        // Nova regra de Tempo de Auditoria:
-        // - Picking: da criação do caso até o salvamento da auditoria de Picking
-        // - Packing: do fim da auditoria de Picking (contando ociosidade) até o salvamento do Packing
+        // Tempo de Auditoria:
+        // - Picking: de "Registrado por (Login)" até "Login Auditoria Picking"
+        // - Packing: de "Login Auditoria Picking" (ociosidade) até "Login Auditoria Packing"
         function calcularMinutosAuditoria(t, etapa) {
+            const msRegistro = extrairTimestampPorCampos(
+                t,
+                ['dataCriacao', 'criadoEm', 'data_criacao', 'dataRegistro', 'registradoPor', 'registrado_por', 'criadoPor', 'data'],
+                /registrad|criad/i
+            );
+
+            const msFimPicking = extrairTimestampPorCampos(
+                t,
+                ['fimAuditoriaPicking', 'fim_auditoria_picking', 'dataAuditoriaPicking', 'data_auditoria', 'loginAuditoriaPicking', 'auditadoPickingPor', 'auditadoPor'],
+                /audit.*pick|pick.*audit|auditado.*por/i
+            );
+
             if (etapa === 'picking') {
-                const inicio = parseTimestampMs(
-                    t.dataCriacao || t.criadoEm || t.data_criacao || t.data || t.inicioAuditoriaPicking || t.inicio_auditoria_picking || t.inicioAuditoria
-                );
-                const fim = parseTimestampMs(
-                    t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.fimAuditoria
-                );
-                if (inicio && fim && fim > inicio) {
-                    return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
+                const inicio = msRegistro || parseTimestampMs(t.inicioAuditoriaPicking);
+                if (inicio && msFimPicking && msFimPicking > inicio) {
+                    return calcularTempoLiquidoTurnoT1Minutos(inicio, msFimPicking);
                 }
-
-                if (typeof t.tempoAuditoriaPickingMin === 'number') {
-                    return t.tempoAuditoriaPickingMin > 60 ? t.tempoAuditoriaPickingMin - 60 : t.tempoAuditoriaPickingMin;
-                }
-                if (typeof t.tempo_auditoria_picking === 'number') {
-                    return t.tempo_auditoria_picking > 60 ? t.tempo_auditoria_picking - 60 : t.tempo_auditoria_picking;
-                }
-                if (typeof t.tempoAuditoriaPickingSeg === 'number') {
-                    const mins = t.tempoAuditoriaPickingSeg / 60;
-                    return mins > 60 ? mins - 60 : mins;
-                }
+                if (typeof t.tempoAuditoriaPickingMin === 'number') return t.tempoAuditoriaPickingMin;
             } else {
-                // Começa a contar a ociosidade para Packing assim que o Picking salva (ou da criação se foi manual)
-                const inicio = parseTimestampMs(
-                    t.fimAuditoriaPicking || t.fim_auditoria_picking || t.dataAuditoriaPicking || t.data_auditoria || t.inicioAuditoriaPacking || t.dataCriacao || t.criadoEm || t.data
+                const msFimPacking = extrairTimestampPorCampos(
+                    t,
+                    ['fimAuditoriaPacking', 'fim_auditoria_packing', 'dataAuditoriaPacking', 'data_auditoria_packing', 'loginAuditoriaPacking', 'auditadoPackingPor'],
+                    /audit.*pack|pack.*audit/i
                 );
-                const fim = parseTimestampMs(
-                    t.fimAuditoriaPacking || t.fim_auditoria_packing || t.dataAuditoriaPacking || t.data_auditoria_packing
-                );
-                if (inicio && fim && fim > inicio) {
-                    return calcularTempoLiquidoTurnoT1Minutos(inicio, fim);
+                const inicio = msFimPicking || parseTimestampMs(t.inicioAuditoriaPacking) || msRegistro;
+                if (inicio && msFimPacking && msFimPacking > inicio) {
+                    return calcularTempoLiquidoTurnoT1Minutos(inicio, msFimPacking);
                 }
-
-                if (typeof t.tempoAuditoriaPackingMin === 'number') {
-                    return t.tempoAuditoriaPackingMin > 60 ? t.tempoAuditoriaPackingMin - 60 : t.tempoAuditoriaPackingMin;
-                }
-                if (typeof t.tempo_auditoria_packing === 'number') {
-                    return t.tempo_auditoria_packing > 60 ? t.tempo_auditoria_packing - 60 : t.tempo_auditoria_packing;
-                }
-                if (typeof t.tempoAuditoriaPackingSeg === 'number') {
-                    const mins = t.tempoAuditoriaPackingSeg / 60;
-                    return mins > 60 ? mins - 60 : mins;
-                }
+                if (typeof t.tempoAuditoriaPackingMin === 'number') return t.tempoAuditoriaPackingMin;
             }
             return null;
         }
 
         function extrairDataIsoRegistro(t, etapa) {
-            const candidatos = etapa === 'picking'
-                ? [t.fimAuditoriaPicking, t.dataAuditoriaPicking, t.data_auditoria, t.inicioAuditoriaPicking, t.dataCriacao, t.data]
-                : [t.fimAuditoriaPacking, t.dataAuditoriaPacking, t.data_auditoria_packing, t.inicioAuditoriaPacking, t.dataCriacao, t.data];
+            const ms = etapa === 'picking'
+                ? extrairTimestampPorCampos(
+                    t,
+                    ['fimAuditoriaPicking', 'dataAuditoriaPicking', 'data_auditoria', 'loginAuditoriaPicking', 'auditadoPickingPor', 'auditadoPor', 'dataCriacao', 'registradoPor', 'data'],
+                    /audit.*pick|registrad/i
+                  )
+                : extrairTimestampPorCampos(
+                    t,
+                    ['fimAuditoriaPacking', 'dataAuditoriaPacking', 'data_auditoria_packing', 'loginAuditoriaPacking', 'auditadoPackingPor', 'dataCriacao', 'registradoPor', 'data'],
+                    /audit.*pack|registrad/i
+                  );
 
-            for (const c of candidatos) {
-                const ms = parseTimestampMs(c);
-                if (ms) {
-                    const d = new Date(ms);
-                    const ano = d.getFullYear();
-                    const mes = String(d.getMonth() + 1).padStart(2, '0');
-                    const dia = String(d.getDate()).padStart(2, '0');
-                    return `${ano}-${mes}-${dia}`;
-                }
+            if (ms) {
+                const d = new Date(ms);
+                const ano = d.getFullYear();
+                const mes = String(d.getMonth() + 1).padStart(2, '0');
+                const dia = String(d.getDate()).padStart(2, '0');
+                return `${ano}-${mes}-${dia}`;
             }
             return null;
         }
@@ -1508,7 +1541,11 @@
                 if (auditoriaAtiva.etapa === 'picking') {
                     // Picking sem divergência segue para Packing (iniciando a ociosidade do Packing)
                     const semDivergencia = resultado.toLowerCase() === 'sem divergência' || resultado.toLowerCase() === 'sem divergencia';
-                    const inicioCaso = parseTimestampMs(tarefaAtual.dataCriacao || tarefaAtual.criadoEm || tarefaAtual.data) || auditoriaAtiva.inicioMs;
+                    const inicioCaso = extrairTimestampPorCampos(
+                        tarefaAtual,
+                        ['dataCriacao', 'criadoEm', 'data_criacao', 'dataRegistro', 'registradoPor', 'registrado_por', 'criadoPor', 'data'],
+                        /registrad|criad/i
+                    ) || auditoriaAtiva.inicioMs;
                     const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(inicioCaso, fimMs);
                     const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
 
@@ -1522,7 +1559,11 @@
                     });
                 } else {
                     // Packing calcula desde o fim do Picking (incluindo ociosidade) até a conclusão do Packing
-                    const inicioPacking = parseTimestampMs(tarefaAtual.fimAuditoriaPicking || tarefaAtual.dataAuditoriaPicking || tarefaAtual.dataCriacao) || auditoriaAtiva.inicioMs;
+                    const inicioPacking = extrairTimestampPorCampos(
+                        tarefaAtual,
+                        ['fimAuditoriaPicking', 'dataAuditoriaPicking', 'loginAuditoriaPicking', 'auditadoPickingPor', 'dataCriacao', 'registradoPor'],
+                        /audit.*pick|registrad/i
+                    ) || auditoriaAtiva.inicioMs;
                     const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(inicioPacking, fimMs);
                     const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
 
