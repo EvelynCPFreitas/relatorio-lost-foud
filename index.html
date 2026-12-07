@@ -376,7 +376,7 @@
 
                     <!-- Filtros + Botão Baixar -->
                     <div onclick="event.stopPropagation()" class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="busca-diaria" oninput="sincronizarFiltrosCasosHoje('card')" placeholder="Buscar ID, TOTE, MELI..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
+                        <input type="text" id="busca-diaria" oninput="sincronizarFiltrosCasosHoje('card')" placeholder="Buscar ID, TOTE, MELI, LDAP..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
                         
                         <select id="filtro-status-diario" onchange="sincronizarFiltrosCasosHoje('card')" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
                             <option value="">Todos os Status</option>
@@ -431,7 +431,7 @@
 
                 <!-- Controles dentro do Modal (Os dois filtros + Baixar + Fechar) -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <input type="text" id="modal-busca-diaria" oninput="sincronizarFiltrosCasosHoje('modal')" placeholder="Buscar ID, TOTE, MELI..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
+                    <input type="text" id="modal-busca-diaria" oninput="sincronizarFiltrosCasosHoje('modal')" placeholder="Buscar ID, TOTE, MELI, LDAP..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
                     
                     <select id="modal-filtro-status-diario" onchange="sincronizarFiltrosCasosHoje('modal')" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
                         <option value="">Todos os Status</option>
@@ -668,6 +668,7 @@
 
                 if (tarefasCache.length > 0) {
                     atualizarNumerosGerais();
+                    renderizarListaOperacao();
                 }
             } catch (err) {
                 console.error("Erro ao carregar planilha de LDAPs:", err);
@@ -832,6 +833,10 @@
             return null;
         }
 
+        function obterColaboradorExibicao(t, etapa = 'picking') {
+            return extrairColaborador(t, etapa) || extrairColaborador(t, 'packing') || 'n/a';
+        }
+
         function parseTimestampMs(val) {
             if (!val) return null;
             if (typeof val === 'number') return val;
@@ -840,7 +845,6 @@
             }
             if (val instanceof Date) return val.getTime();
             if (typeof val === 'string') {
-                // Captura "07/12/2026 08:03" mesmo dentro de "KEITHI (07/12/2026 08:03)"
                 const brMatch = val.match(/(\d{2})\/(\d{2})\/(\d{4})[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
                 if (brMatch) {
                     const [, dia, mes, ano, hr, min, seg] = brMatch;
@@ -1514,13 +1518,11 @@
         function isRegistroDeHoje(t) {
             const inicioDiaHojeMs = new Date().setHours(0, 0, 0, 0);
 
-            // 1. Verifica o horário da solicitação ("Registrado por (Login): KEITHI (07/12/2026 08:03)")
             const msSolicitacao = extrairTimestampSolicitacao(t);
             if (msSolicitacao) {
                 return msSolicitacao >= inicioDiaHojeMs;
             }
 
-            // 2. Fallback para qualquer outro campo de data no documento
             for (const key of Object.keys(t)) {
                 if (/data|criad|registrad|hora|timestamp/i.test(key)) {
                     const ms = parseTimestampMs(t[key]);
@@ -1537,13 +1539,13 @@
 
             return tarefasCache
                 .filter(t => {
-                    // Apenas registros feitos a partir de 00:00 do dia atual
                     if (!isRegistroDeHoje(t)) return false;
 
                     const st = (t.status || 'pendente').toLowerCase().trim();
                     if (statusFiltro && st !== statusFiltro) return false;
                     if (termo) {
-                        const textoBusca = `${t.id || ''} ${t.tote || ''} ${t.meli || ''} ${t.mz || ''} ${t.colaborador || ''} ${t.operador || ''} ${t.registradoPor || ''}`.toLowerCase();
+                        const ldapColab = obterColaboradorExibicao(t);
+                        const textoBusca = `${t.id || ''} ${t.tote || ''} ${t.meli || ''} ${t.mz || ''} ${ldapColab} ${t.colaborador || ''} ${t.operador || ''} ${t.registradoPor || ''}`.toLowerCase();
                         if (!textoBusca.includes(termo)) return false;
                     }
                     return true;
@@ -1551,7 +1553,7 @@
                 .sort((a, b) => {
                     const msA = extrairTimestampSolicitacao(a) || 0;
                     const msB = extrairTimestampSolicitacao(b) || 0;
-                    return msB - msA; // Mais recentes no topo
+                    return msB - msA;
                 });
         }
 
@@ -1562,6 +1564,7 @@
             const etapa = isPacking ? 'packing' : 'picking';
             const msSolicitacao = extrairTimestampSolicitacao(t);
             const horaSolicitacao = formatarHoraSolicitacao(msSolicitacao);
+            const ldapColaborador = obterColaboradorExibicao(t, etapa);
 
             let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200';
             if (stLower === 'auditado' || stLower.includes('lost')) {
@@ -1578,7 +1581,7 @@
                     <div>
                         <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
                         <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
-                            Colaborador: ${t.colaborador || t.operador || 'N/A'} | ETD: ${t.etd || '--:--'} | Solicitação: <b>${horaSolicitacao}</b>
+                            Colaborador: <b>${ldapColaborador}</b> | ETD: ${t.etd || '--:--'} | Solicitação: <b>${horaSolicitacao}</b>
                         </p>
                     </div>
                 </div>
@@ -1622,7 +1625,6 @@
             if (badgeModal) badgeModal.innerText = textoContador;
             if (rodapeModal) rodapeModal.innerText = `Total exibido (a partir de 00:00): ${qtdTotal} ${qtdTotal === 1 ? 'registro' : 'registros'}`;
 
-            // 1. Renderiza prévia compacta (3 primeiros)
             if (previewEl) {
                 previewEl.innerHTML = '';
                 if (qtdTotal === 0) {
@@ -1639,7 +1641,6 @@
                 }
             }
 
-            // 2. Renderiza todos os registros de hoje dentro do modal expandido
             if (completaEl) {
                 completaEl.innerHTML = '';
                 if (qtdTotal === 0) {
@@ -1677,7 +1678,7 @@
                 return;
             }
 
-            const cabecalho = ['ID', 'Status', 'TOTE', 'MELI', 'MZ', 'Colaborador', 'ETD', 'Hora Solicitacao', 'Registrado Por', 'Resultado Auditoria'];
+            const cabecalho = ['ID', 'Status', 'TOTE', 'MELI', 'MZ', 'Colaborador (LDAP)', 'ETD', 'Hora Solicitacao', 'Registrado Por', 'Resultado Auditoria'];
             const linhas = filtradas.map(t => {
                 const msSolicitacao = extrairTimestampSolicitacao(t);
                 const cols = [
@@ -1686,7 +1687,7 @@
                     t.tote || '',
                     t.meli || '',
                     t.mz || '',
-                    t.colaborador || t.operador || 'N/A',
+                    obterColaboradorExibicao(t),
                     t.etd || '',
                     formatarHoraSolicitacao(msSolicitacao),
                     t.registradoPor || t.registrado_por || '',
