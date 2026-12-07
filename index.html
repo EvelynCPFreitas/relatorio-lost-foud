@@ -698,12 +698,25 @@
         function isUsuarioAdm(nomeUsuario) {
             if (!nomeUsuario) return true;
             const limpo = String(nomeUsuario).trim().toLowerCase();
-            if (limpo === '' || limpo === '-' || limpo === 'n/a' || limpo === 'adm' || limpo === 'admin' || limpo === 'administrador') {
+            const semParenteses = limpo.replace(/\s*\([^)]*\)/g, '').trim();
+
+            if (
+                limpo === '' ||
+                limpo === '-' ||
+                limpo === 'n/a' ||
+                limpo === 'adm' ||
+                limpo === 'admin' ||
+                limpo === 'administrador' ||
+                limpo === 'evelyn (admin)' ||
+                semParenteses === 'evelyn'
+            ) {
                 return true;
             }
-            if (/^adm\b|\badm$/.test(limpo)) {
+
+            if (/^adm\b|\badm$|\(admin\)/i.test(limpo)) {
                 return true;
             }
+
             return false;
         }
 
@@ -752,6 +765,7 @@
                 : [t.loginAuditoriaPacking, t.login_auditoria_packing, t.auditadoPackingPor, t.auditorPacking, t.usuarioPacking];
 
             for (const val of campos) {
+                if (isUsuarioAdm(val)) continue;
                 const login = limparLoginTexto(val);
                 if (login && !isUsuarioAdm(login)) return login;
             }
@@ -762,6 +776,7 @@
 
             for (const key of Object.keys(t)) {
                 if (regex.test(key) && !/resultado|status|tempo|data|inicio|fim/i.test(key)) {
+                    if (isUsuarioAdm(t[key])) continue;
                     const login = limparLoginTexto(t[key]);
                     if (login && !isUsuarioAdm(login)) return login;
                 }
