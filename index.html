@@ -358,30 +358,115 @@
             </div>
         </section>
 
-        <!-- ABA 2: MONITORAMENTO DIÁRIO -->
+        <!-- ABA 2: MONITORAMENTO DIÁRIO (CARD COMPACTO CLICÁVEL QUE EXPANDE MODAL) -->
         <section id="tab-monitoramento-diario" class="page-section hidden">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold dark:text-white">Casos de Hoje</h2>
-                <div class="flex gap-2">
-                    <input type="text" id="busca-diaria" oninput="renderizarListaOperacao()" placeholder="Buscar ID, TOTE, MELI..." class="p-2 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-64">
-                    <select id="filtro-status-diario" onchange="renderizarListaOperacao()" class="p-2 text-sm border rounded-lg dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
-                        <option value="">Todos os Status</option>
-                        <option value="pendente">Pendente</option>
-                        <option value="aguardando auditoria packing">Pendente Packing</option>
-                        <option value="auditado">Concluído</option>
-                    </select>
-                </div>
-            </div>
+            <div onclick="abrirModalCasosHoje()" class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl border border-borderGray/30 shadow-sm hover:shadow-md hover:border-primaryBtn/60 transition-all cursor-pointer group">
+                
+                <!-- Cabeçalho do Card Compacto -->
+                <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mb-5">
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-xl font-extrabold text-gray-900 dark:text-white">Casos de Hoje</h2>
+                        <span id="badge-contador-casos" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-primaryBtn dark:bg-blue-900/40 dark:text-blue-300">
+                            0 casos
+                        </span>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-gray-400 group-hover:text-primaryBtn dark:group-hover:text-blue-400 transition-colors">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Clique para expandir todos
+                        </span>
+                    </div>
 
-            <div class="grid gap-3" id="lista-operacao">
-                <!-- Preenchido dinamicamente pelo Firebase -->
+                    <!-- Filtros + Botão Baixar -->
+                    <div onclick="event.stopPropagation()" class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="busca-diaria" oninput="sincronizarFiltrosCasosHoje('card')" placeholder="Buscar ID, TOTE, MELI..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
+                        
+                        <select id="filtro-status-diario" onchange="sincronizarFiltrosCasosHoje('card')" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
+                            <option value="">Todos os Status</option>
+                            <option value="pendente">Pendente</option>
+                            <option value="aguardando auditoria packing">Pendente Packing</option>
+                            <option value="auditado">Concluído</option>
+                        </select>
+
+                        <button onclick="baixarCasosHojeCSV()" class="px-3.5 py-2 bg-primaryBtn hover:bg-blue-900 text-white text-sm font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i> Baixar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Prévia Compacta (3 primeiros registros de hoje a partir de 00:00) -->
+                <div class="grid gap-3" id="lista-operacao-preview">
+                    <!-- Preenchido dinamicamente pelo Firebase -->
+                </div>
+
+                <!-- Rodapé indicativo de expansão -->
+                <div class="mt-4 pt-3 border-t border-borderGray/15 flex justify-between items-center text-xs text-gray-500 dark:text-darkText">
+                    <span id="texto-preview-casos">Exibindo prévia dos registros de hoje (a partir de 00:00)</span>
+                    <span class="font-bold text-primaryBtn dark:text-blue-400 flex items-center gap-1 group-hover:underline">
+                        Abrir lista completa <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </span>
+                </div>
             </div>
         </section>
 
     </main>
 
+    <!-- MODAL EXPANDIDO: TODOS OS CASOS DE HOJE -->
+    <div id="modal-casos-hoje" onclick="fecharModalCasosHoje()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="bg-lightBg dark:bg-darkBg w-full max-w-6xl rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <!-- Cabeçalho do Modal Expandido -->
+            <div class="bg-lightCard dark:bg-darkCard px-6 py-4 border-b border-borderGray/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-lg bg-primaryBtn text-white">
+                        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="font-extrabold text-lg text-gray-900 dark:text-white">Casos de Hoje</h3>
+                            <span id="modal-badge-contador-casos" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-primaryBtn dark:bg-blue-900/40 dark:text-blue-300">
+                                0 casos
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-darkText">Solicitações registradas a partir de 00:00 de hoje</p>
+                    </div>
+                </div>
+
+                <!-- Controles dentro do Modal (Os dois filtros + Baixar + Fechar) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="modal-busca-diaria" oninput="sincronizarFiltrosCasosHoje('modal')" placeholder="Buscar ID, TOTE, MELI..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
+                    
+                    <select id="modal-filtro-status-diario" onchange="sincronizarFiltrosCasosHoje('modal')" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
+                        <option value="">Todos os Status</option>
+                        <option value="pendente">Pendente</option>
+                        <option value="aguardando auditoria packing">Pendente Packing</option>
+                        <option value="auditado">Concluído</option>
+                    </select>
+
+                    <button onclick="baixarCasosHojeCSV()" class="px-3.5 py-2 bg-primaryBtn hover:bg-blue-900 text-white text-sm font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i> Baixar
+                    </button>
+
+                    <button onclick="fecharModalCasosHoje()" title="Fechar modal" class="p-2 rounded-lg bg-gray-100 dark:bg-black/30 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-black/50 transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista Completa com Rolagem -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-3" id="lista-operacao-completa">
+                <!-- Todos os casos filtrados são renderizados aqui -->
+            </div>
+
+            <!-- Rodapé do Modal -->
+            <div class="bg-lightCard dark:bg-darkCard px-6 py-3.5 border-t border-borderGray/20 flex justify-between items-center shrink-0">
+                <span class="text-xs text-gray-500 dark:text-darkText" id="modal-rodape-resumo">Total exibido: 0 registros</span>
+                <button onclick="fecharModalCasosHoje()" class="px-4 py-1.5 bg-primaryBtn text-white text-xs font-bold rounded-lg hover:bg-blue-900 transition-colors">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL DE AUDITORIA -->
-    <div id="modal-auditoria-timer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div id="modal-auditoria-timer" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
         <div class="bg-lightCard dark:bg-darkCard w-full max-w-md rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden">
             <div class="bg-primaryBtn px-6 py-4 flex justify-between items-center text-white">
                 <div>
@@ -552,7 +637,7 @@
         // =========================================================================
         const SHEET_ID_LDAPS = "1tqA2Eu_mXq-pthZhudO2u3bAoRltHe2zOxyInMQT0ls";
         const SHEET_ABA_LDAPS = "reps";
-        const mapaNomeParaLdap = {}; // { "alessandro diniz de sousa": "aldsousa" }
+        const mapaNomeParaLdap = {};
 
         function normalizarTexto(str) {
             return String(str || '')
@@ -570,19 +655,17 @@
                 const csv = await resp.text();
                 const linhas = csv.split(/\r?\n/);
 
-                // Pula o cabeçalho (linha 0: usuario, nome, team leader...)
                 for (let i = 1; i < linhas.length; i++) {
                     if (!linhas[i].trim()) continue;
                     const cols = linhas[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
-                    const ldap = (cols[0] || '').toLowerCase(); // Coluna A: usuario
-                    const nome = normalizarTexto(cols[1]);      // Coluna B: nome
+                    const ldap = (cols[0] || '').toLowerCase();
+                    const nome = normalizarTexto(cols[1]);
 
                     if (ldap && nome) {
                         mapaNomeParaLdap[nome] = ldap;
                     }
                 }
 
-                // Atualiza os cards assim que a planilha carregar
                 if (tarefasCache.length > 0) {
                     atualizarNumerosGerais();
                 }
@@ -611,7 +694,6 @@
 
         const isVazio = (val) => !val || String(val).trim() === '' || String(val).trim() === '-';
 
-        // Verifica se o usuário é ADM (não entra nas métricas)
         function isUsuarioAdm(nomeUsuario) {
             if (!nomeUsuario) return true;
             const limpo = String(nomeUsuario).trim().toLowerCase();
@@ -624,14 +706,12 @@
             return false;
         }
 
-        // Remove a data/hora entre parênteses, ex: "epacheco (06/12/2026 14:24)" -> "epacheco"
         function limparLoginTexto(val) {
             if (!val) return null;
             const limpo = String(val).replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
             return limpo || null;
         }
 
-        // Busca o primeiro timestamp válido em uma lista de campos (ou por padrão no nome da chave)
         function extrairTimestampPorCampos(t, camposDiretos, regexChave) {
             for (const c of camposDiretos) {
                 const ms = parseTimestampMs(t[c]);
@@ -648,7 +728,23 @@
             return null;
         }
 
-        // Extrai o login do auditor responsável (Picking ou Packing) já sem a data/hora
+        // Extrai especificamente o timestamp do campo "Registrado por (Login)" (ex: "KEITHI (07/12/2026 08:03)")
+        function extrairTimestampSolicitacao(t) {
+            const camposPrioritarios = [
+                'registradoPor', 'registrado_por', 'registradoPorLogin', 'registrado_por_login',
+                'dataCriacao', 'criadoEm', 'data_criacao', 'dataRegistro', 'criadoPor', 'createdAt', 'data'
+            ];
+            return extrairTimestampPorCampos(t, camposPrioritarios, /registrad|criad/i);
+        }
+
+        function formatarHoraSolicitacao(ms) {
+            if (!ms) return '--:--';
+            const d = new Date(ms);
+            const hr = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${hr}:${min}`;
+        }
+
         function extrairLoginAuditor(t, etapa) {
             const campos = etapa === 'picking'
                 ? [t.loginAuditoriaPicking, t.login_auditoria_picking, t.auditadoPickingPor, t.auditadoPor, t.auditorPicking, t.usuarioPicking]
@@ -659,7 +755,6 @@
                 if (login && !isUsuarioAdm(login)) return login;
             }
 
-            // Fallback: procura qualquer campo no documento que corresponda ao login da etapa
             const regex = etapa === 'picking'
                 ? /audit.*pick|pick.*login|auditado.*por/i
                 : /audit.*pack|pack.*login|auditado.*pack/i;
@@ -673,9 +768,7 @@
             return null;
         }
 
-        // Extrai apenas o LDAP (cruzando com a planilha "reps" se necessário) ou o nome caso não tenha LDAP, sempre em minúsculo
         function extrairColaborador(t, etapa) {
-            // 1. Prioriza campos específicos de LDAP
             const camposLdap = etapa === 'picking'
                 ? [t.ldapPicking, t.ldap_picking, t.ldapColaborador, t.ldap_colaborador, t.ldap, t.LDAP]
                 : [t.ldapPacking, t.ldap_packing, t.ldapColaborador, t.ldap_colaborador, t.ldap, t.LDAP];
@@ -687,7 +780,6 @@
                 }
             }
 
-            // 2. Verifica os campos de colaborador/operador (objeto ou texto)
             const candidatos = etapa === 'picking'
                 ? [t.colaboradorPicking, t.colaborador_picking, t.colaborador, t.COLABORADOR, t.colaboradorOfensor, t.operadorPicking, t.operador]
                 : [t.colaboradorPacking, t.colaborador_packing, t.colaborador, t.COLABORADOR, t.colaboradorOfensor, t.operadorPacking, t.operador];
@@ -695,7 +787,6 @@
             for (const val of candidatos) {
                 if (!val) continue;
 
-                // Se for objeto { nome, ldap }
                 if (typeof val === 'object') {
                     const ldapObj = val.ldap || val.LDAP || val.usuario;
                     if (ldapObj && !isUsuarioAdm(ldapObj)) return String(ldapObj).trim().toLowerCase();
@@ -711,19 +802,16 @@
                 const texto = String(val).trim();
                 if (isUsuarioAdm(texto)) continue;
 
-                // Busca direto pelo nome completo na planilha "reps"
                 const nomeNormalizado = normalizarTexto(texto);
                 if (mapaNomeParaLdap[nomeNormalizado]) {
                     return mapaNomeParaLdap[nomeNormalizado];
                 }
 
-                // Se vier no formato "NOME (ldap)"
                 const matchParenteses = texto.match(/\(([^)\s]+)\)/);
                 if (matchParenteses && !isUsuarioAdm(matchParenteses[1])) {
                     return matchParenteses[1].trim().toLowerCase();
                 }
 
-                // Se vier no formato "NOME - ldap", "NOME | ldap" ou "NOME\nldap"
                 const partes = texto.split(/\s*[-|\/\n]\s*/).filter(Boolean);
                 if (partes.length > 1) {
                     const possivelLdap = partes.find(p => !/\s/.test(p.trim()));
@@ -738,7 +826,6 @@
                     }
                 }
 
-                // Fallback: retorna o próprio texto (já é o LDAP ou apenas o nome) em minúsculo
                 return texto.toLowerCase();
             }
 
@@ -753,9 +840,15 @@
             }
             if (val instanceof Date) return val.getTime();
             if (typeof val === 'string') {
+                // Captura "07/12/2026 08:03" mesmo dentro de "KEITHI (07/12/2026 08:03)"
                 const brMatch = val.match(/(\d{2})\/(\d{2})\/(\d{4})[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
                 if (brMatch) {
                     const [, dia, mes, ano, hr, min, seg] = brMatch;
+                    return new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hr), Number(min), Number(seg || 0)).getTime();
+                }
+                const isoMatch = val.match(/(\d{4})-(\d{2})-(\d{2})[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+                if (isoMatch) {
+                    const [, ano, mes, dia, hr, min, seg] = isoMatch;
                     return new Date(Number(ano), Number(mes) - 1, Number(dia), Number(hr), Number(min), Number(seg || 0)).getTime();
                 }
                 const parsed = Date.parse(val);
@@ -764,8 +857,6 @@
             return null;
         }
 
-        // Calcula o tempo líquido em minutos considerando APENAS o Turno T1 (06:20 às 15:50)
-        // e descontando 1 hora (60 min) de almoço
         function calcularTempoLiquidoTurnoT1Minutos(inicioMs, fimMs) {
             if (!inicioMs || !fimMs || fimMs <= inicioMs) return null;
 
@@ -815,15 +906,8 @@
             return totalMsLiquido / 60000;
         }
 
-        // Tempo de Auditoria:
-        // - Picking: de "Registrado por (Login)" até "Login Auditoria Picking"
-        // - Packing: de "Login Auditoria Picking" (ociosidade) até "Login Auditoria Packing"
         function calcularMinutosAuditoria(t, etapa) {
-            const msRegistro = extrairTimestampPorCampos(
-                t,
-                ['dataCriacao', 'criadoEm', 'data_criacao', 'dataRegistro', 'registradoPor', 'registrado_por', 'criadoPor', 'data'],
-                /registrad|criad/i
-            );
+            const msRegistro = extrairTimestampSolicitacao(t);
 
             const msFimPicking = extrairTimestampPorCampos(
                 t,
@@ -1424,60 +1508,206 @@
             else chartTempoPackingInstance = novaInstancia;
         }
 
-        // --- LÓGICA DA ABA MONITORAMENTO DIÁRIO E CRONÔMETRO AO CLICAR EM "AUDITAR" ---
-        window.renderizarListaOperacao = function() {
-            const listaEl = document.getElementById('lista-operacao');
-            if (!listaEl) return;
+        // =========================================================================
+        // MONITORAMENTO DIÁRIO: APENAS REGISTROS A PARTIR DE 00:00 DO DIA ATUAL
+        // =========================================================================
+        function isRegistroDeHoje(t) {
+            const inicioDiaHojeMs = new Date().setHours(0, 0, 0, 0);
 
+            // 1. Verifica o horário da solicitação ("Registrado por (Login): KEITHI (07/12/2026 08:03)")
+            const msSolicitacao = extrairTimestampSolicitacao(t);
+            if (msSolicitacao) {
+                return msSolicitacao >= inicioDiaHojeMs;
+            }
+
+            // 2. Fallback para qualquer outro campo de data no documento
+            for (const key of Object.keys(t)) {
+                if (/data|criad|registrad|hora|timestamp/i.test(key)) {
+                    const ms = parseTimestampMs(t[key]);
+                    if (ms) return ms >= inicioDiaHojeMs;
+                }
+            }
+
+            return false;
+        }
+
+        function obterCasosFiltrados() {
             const termo = (document.getElementById('busca-diaria')?.value || '').trim().toLowerCase();
             const statusFiltro = (document.getElementById('filtro-status-diario')?.value || '').trim().toLowerCase();
 
-            const filtradas = tarefasCache.filter(t => {
-                const st = (t.status || 'pendente').toLowerCase().trim();
-                if (statusFiltro && st !== statusFiltro) return false;
-                if (termo) {
-                    const textoBusca = `${t.id || ''} ${t.tote || ''} ${t.meli || ''} ${t.mz || ''}`.toLowerCase();
-                    if (!textoBusca.includes(termo)) return false;
+            return tarefasCache
+                .filter(t => {
+                    // Apenas registros feitos a partir de 00:00 do dia atual
+                    if (!isRegistroDeHoje(t)) return false;
+
+                    const st = (t.status || 'pendente').toLowerCase().trim();
+                    if (statusFiltro && st !== statusFiltro) return false;
+                    if (termo) {
+                        const textoBusca = `${t.id || ''} ${t.tote || ''} ${t.meli || ''} ${t.mz || ''} ${t.colaborador || ''} ${t.operador || ''} ${t.registradoPor || ''}`.toLowerCase();
+                        if (!textoBusca.includes(termo)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => {
+                    const msA = extrairTimestampSolicitacao(a) || 0;
+                    const msB = extrairTimestampSolicitacao(b) || 0;
+                    return msB - msA; // Mais recentes no topo
+                });
+        }
+
+        function criarCardCasoElemento(t, stopPropNoBotao = false) {
+            const st = (t.status || 'Pendente');
+            const stLower = st.toLowerCase().trim();
+            const isPacking = stLower === 'aguardando auditoria packing';
+            const etapa = isPacking ? 'packing' : 'picking';
+            const msSolicitacao = extrairTimestampSolicitacao(t);
+            const horaSolicitacao = formatarHoraSolicitacao(msSolicitacao);
+
+            let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200';
+            if (stLower === 'auditado' || stLower.includes('lost')) {
+                badgeClass = 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200';
+            } else if (isPacking) {
+                badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
+            }
+
+            const card = document.createElement('div');
+            card.className = 'bg-lightCard dark:bg-darkCard p-4 rounded-xl border border-borderGray/30 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3';
+            card.innerHTML = `
+                <div class="flex items-center gap-4">
+                    <span class="px-2.5 py-1 ${badgeClass} text-xs font-bold rounded capitalize shrink-0">${st}</span>
+                    <div>
+                        <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
+                        <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                            Colaborador: ${t.colaborador || t.operador || 'N/A'} | ETD: ${t.etd || '--:--'} | Solicitação: <b>${horaSolicitacao}</b>
+                        </p>
+                    </div>
+                </div>
+                <button ${stopPropNoBotao ? 'onclick="event.stopPropagation(); iniciarAuditoriaComTimer(\'' + t.id + '\', \'' + etapa + '\')"' : 'onclick="iniciarAuditoriaComTimer(\'' + t.id + '\', \'' + etapa + '\')"'} class="px-4 py-1.5 bg-primaryBtn text-white rounded text-xs font-bold hover:bg-blue-900 transition-colors self-end sm:self-center shrink-0">
+                    Auditar ${isPacking ? '(Packing)' : '(Picking)'}
+                </button>
+            `;
+            return card;
+        }
+
+        window.sincronizarFiltrosCasosHoje = function(origem) {
+            const buscaCard = document.getElementById('busca-diaria');
+            const statusCard = document.getElementById('filtro-status-diario');
+            const buscaModal = document.getElementById('modal-busca-diaria');
+            const statusModal = document.getElementById('modal-filtro-status-diario');
+
+            if (origem === 'card') {
+                if (buscaModal && buscaCard) buscaModal.value = buscaCard.value;
+                if (statusModal && statusCard) statusModal.value = statusCard.value;
+            } else {
+                if (buscaCard && buscaModal) buscaCard.value = buscaModal.value;
+                if (statusCard && statusModal) statusCard.value = statusModal.value;
+            }
+
+            window.renderizarListaOperacao();
+        };
+
+        window.renderizarListaOperacao = function() {
+            const previewEl = document.getElementById('lista-operacao-preview');
+            const completaEl = document.getElementById('lista-operacao-completa');
+            const badgeCard = document.getElementById('badge-contador-casos');
+            const badgeModal = document.getElementById('modal-badge-contador-casos');
+            const textoPreview = document.getElementById('texto-preview-casos');
+            const rodapeModal = document.getElementById('modal-rodape-resumo');
+
+            const filtradas = obterCasosFiltrados();
+            const qtdTotal = filtradas.length;
+            const textoContador = `${qtdTotal} ${qtdTotal === 1 ? 'caso' : 'casos'}`;
+
+            if (badgeCard) badgeCard.innerText = textoContador;
+            if (badgeModal) badgeModal.innerText = textoContador;
+            if (rodapeModal) rodapeModal.innerText = `Total exibido (a partir de 00:00): ${qtdTotal} ${qtdTotal === 1 ? 'registro' : 'registros'}`;
+
+            // 1. Renderiza prévia compacta (3 primeiros)
+            if (previewEl) {
+                previewEl.innerHTML = '';
+                if (qtdTotal === 0) {
+                    previewEl.innerHTML = `<div class="p-6 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task registrada hoje (a partir de 00:00) para os filtros selecionados.</div>`;
+                    if (textoPreview) textoPreview.innerText = 'Nenhum registro encontrado hoje';
+                } else {
+                    const qtdMostrada = Math.min(3, qtdTotal);
+                    filtradas.slice(0, 3).forEach(t => {
+                        previewEl.appendChild(criarCardCasoElemento(t, true));
+                    });
+                    if (textoPreview) {
+                        textoPreview.innerText = `Exibindo ${qtdMostrada} de ${qtdTotal} registros de hoje (a partir de 00:00)`;
+                    }
                 }
-                return true;
-            });
+            }
 
-            listaEl.innerHTML = '';
+            // 2. Renderiza todos os registros de hoje dentro do modal expandido
+            if (completaEl) {
+                completaEl.innerHTML = '';
+                if (qtdTotal === 0) {
+                    completaEl.innerHTML = `<div class="bg-lightCard dark:bg-darkCard p-8 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task registrada hoje (a partir de 00:00) para os filtros selecionados.</div>`;
+                } else {
+                    filtradas.forEach(t => {
+                        completaEl.appendChild(criarCardCasoElemento(t, false));
+                    });
+                }
+            }
+        };
 
+        window.abrirModalCasosHoje = function() {
+            const modal = document.getElementById('modal-casos-hoje');
+            if (modal) {
+                window.renderizarListaOperacao();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            }
+        };
+
+        window.fecharModalCasosHoje = function() {
+            const modal = document.getElementById('modal-casos-hoje');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.baixarCasosHojeCSV = function() {
+            const filtradas = obterCasosFiltrados();
             if (filtradas.length === 0) {
-                listaEl.innerHTML = `<div class="bg-lightCard dark:bg-darkCard p-6 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task encontrada para os filtros selecionados.</div>`;
+                alert("Não há registros de hoje para baixar com os filtros atuais.");
                 return;
             }
 
-            filtradas.slice(0, 50).forEach(t => {
-                const st = (t.status || 'Pendente');
-                const stLower = st.toLowerCase().trim();
-                const isPacking = stLower === 'aguardando auditoria packing';
-                const etapa = isPacking ? 'packing' : 'picking';
-
-                let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200';
-                if (stLower === 'auditado' || stLower.includes('lost')) {
-                    badgeClass = 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200';
-                } else if (isPacking) {
-                    badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
-                }
-
-                const card = document.createElement('div');
-                card.className = 'bg-lightCard dark:bg-darkCard p-4 rounded-xl border border-borderGray/30 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3';
-                card.innerHTML = `
-                    <div class="flex items-center gap-4">
-                        <span class="px-2.5 py-1 ${badgeClass} text-xs font-bold rounded capitalize">${st}</span>
-                        <div>
-                            <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
-                            <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">Colaborador: ${t.colaborador || t.operador || 'N/A'} | ETD: ${t.etd || '--:--'}</p>
-                        </div>
-                    </div>
-                    <button onclick="iniciarAuditoriaComTimer('${t.id}', '${etapa}')" class="px-4 py-1.5 bg-primaryBtn text-white rounded text-xs font-bold hover:bg-blue-900 transition-colors self-end sm:self-center">
-                        Auditar ${isPacking ? '(Packing)' : '(Picking)'}
-                    </button>
-                `;
-                listaEl.appendChild(card);
+            const cabecalho = ['ID', 'Status', 'TOTE', 'MELI', 'MZ', 'Colaborador', 'ETD', 'Hora Solicitacao', 'Registrado Por', 'Resultado Auditoria'];
+            const linhas = filtradas.map(t => {
+                const msSolicitacao = extrairTimestampSolicitacao(t);
+                const cols = [
+                    t.id || '',
+                    t.status || 'Pendente',
+                    t.tote || '',
+                    t.meli || '',
+                    t.mz || '',
+                    t.colaborador || t.operador || 'N/A',
+                    t.etd || '',
+                    formatarHoraSolicitacao(msSolicitacao),
+                    t.registradoPor || t.registrado_por || '',
+                    t.resultado_auditoria || ''
+                ];
+                return cols.map(val => `"${String(val).replace(/"/g, '""')}"`).join(';');
             });
+
+            const csvConteudo = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\n');
+            const blob = new Blob([csvConteudo], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const hoje = new Date();
+            const dataStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `casos_de_hoje_${dataStr}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
         };
 
         window.iniciarAuditoriaComTimer = async function(taskId, etapa) {
@@ -1539,13 +1769,8 @@
             try {
                 const ref = doc(db, "tarefas", auditoriaAtiva.id);
                 if (auditoriaAtiva.etapa === 'picking') {
-                    // Picking sem divergência segue para Packing (iniciando a ociosidade do Packing)
                     const semDivergencia = resultado.toLowerCase() === 'sem divergência' || resultado.toLowerCase() === 'sem divergencia';
-                    const inicioCaso = extrairTimestampPorCampos(
-                        tarefaAtual,
-                        ['dataCriacao', 'criadoEm', 'data_criacao', 'dataRegistro', 'registradoPor', 'registrado_por', 'criadoPor', 'data'],
-                        /registrad|criad/i
-                    ) || auditoriaAtiva.inicioMs;
+                    const inicioCaso = extrairTimestampSolicitacao(tarefaAtual) || auditoriaAtiva.inicioMs;
                     const duracaoLiquidaT1 = calcularTempoLiquidoTurnoT1Minutos(inicioCaso, fimMs);
                     const duracaoMinutos = duracaoLiquidaT1 !== null ? Number(duracaoLiquidaT1.toFixed(2)) : 0;
 
@@ -1558,7 +1783,6 @@
                         tempoAuditoriaPickingMin: duracaoMinutos
                     });
                 } else {
-                    // Packing calcula desde o fim do Picking (incluindo ociosidade) até a conclusão do Packing
                     const inicioPacking = extrairTimestampPorCampos(
                         tarefaAtual,
                         ['fimAuditoriaPicking', 'dataAuditoriaPicking', 'loginAuditoriaPicking', 'auditadoPickingPor', 'dataCriacao', 'registradoPor'],
@@ -1654,8 +1878,13 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const modalAudit = document.getElementById('modal-auditoria-timer');
+                if (modalAudit && !modalAudit.classList.contains('hidden')) {
+                    window.cancelarModalAuditoria();
+                    return;
+                }
+                window.fecharModalCasosHoje();
                 window.fecharModalAreaAtencao();
-                window.cancelarModalAuditoria();
                 window.fecharModalOfensores();
             }
         });
