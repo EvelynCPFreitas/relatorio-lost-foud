@@ -135,7 +135,7 @@
                         <span class="text-sm font-bold text-gray-600 dark:text-gray-300" id="val-area-atencao-qtd">0 registros</span>
                     </div>
                     <p class="text-[11px] text-gray-500 dark:text-darkText mt-3 flex items-center justify-between">
-                        <span>Maior incidência (MZ0–MZ3, HV)</span>
+                        <span>Maior incidência (MZ0–MZ3, HV, RB)</span>
                         <span class="font-bold text-red-600 dark:text-red-400" id="val-area-atencao-pct">0%</span>
                     </p>
                 </div>
@@ -360,7 +360,7 @@
                                 LDAPs com maior volume de divergências no Picking
                             </p>
                         </div>
-                        <button onclick="abrirModalOfensores('picking')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-orange-600 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/40 hover:bg-orange-500 hover:text-white rounded-lg transition-colors flex items-center gap-1">
+                        <button onclick="abrirModalOfensores('picking', 'geral')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-orange-600 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/40 hover:bg-orange-500 hover:text-white rounded-lg transition-colors flex items-center gap-1">
                             Ver todos (<span id="qtd-total-ofensores-picking">0</span>) ↗
                         </button>
                     </div>
@@ -381,7 +381,7 @@
                                 LDAPs com maior volume de divergências no Packing
                             </p>
                         </div>
-                        <button onclick="abrirModalOfensores('packing')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-200 dark:bg-stone-800 hover:bg-stone-600 hover:text-white rounded-lg transition-colors flex items-center gap-1">
+                        <button onclick="abrirModalOfensores('packing', 'geral')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-200 dark:bg-stone-800 hover:bg-stone-600 hover:text-white rounded-lg transition-colors flex items-center gap-1">
                             Ver todos (<span id="qtd-total-ofensores-packing">0</span>) ↗
                         </button>
                     </div>
@@ -443,7 +443,54 @@
                 </div>
             </div>
 
-            <!-- 2. COMPARATIVO DE REGISTROS ENTRE MZ0, MZ1, MZ2, MZ3 E HV DO PERÍODO (GRÁFICO DE BARRAS) -->
+            <!-- 2. OFENSORES DE PICKING E PACKING DO PERÍODO (TOP 5 - UM ABAIXO DO OUTRO) -->
+            <div class="grid grid-cols-1 gap-6">
+
+                <!-- CARD: TOP 5 OFENSORES PICKING (PERÍODO) -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20 border-l-4 border-l-orange-500">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 id="titulo-ofensores-picking-diario" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="user-x" class="w-5 h-5 text-orange-500"></i> Top 5 Ofensores - Picking (Hoje)
+                            </h3>
+                            <p id="subtitulo-ofensores-picking-diario" class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                                LDAPs com maior volume de divergências no Picking hoje (a partir de 00:00)
+                            </p>
+                        </div>
+                        <button onclick="abrirModalOfensores('picking', 'diario')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-orange-600 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/40 hover:bg-orange-500 hover:text-white rounded-lg transition-colors flex items-center gap-1">
+                            Ver todos (<span id="qtd-total-ofensores-picking-diario">0</span>) ↗
+                        </button>
+                    </div>
+
+                    <div id="lista-top5-ofensores-picking-diario" class="space-y-3">
+                        <p class="text-xs text-gray-400 italic">Nenhum ofensor registrado.</p>
+                    </div>
+                </div>
+
+                <!-- CARD: TOP 5 OFENSORES PACKING (PERÍODO) -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20 border-l-4 border-l-stone-500">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 id="titulo-ofensores-packing-diario" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="package-x" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Top 5 Ofensores - Packing (Hoje)
+                            </h3>
+                            <p id="subtitulo-ofensores-packing-diario" class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                                LDAPs com maior volume de divergências no Packing hoje (a partir de 00:00)
+                            </p>
+                        </div>
+                        <button onclick="abrirModalOfensores('packing', 'diario')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-200 dark:bg-stone-800 hover:bg-stone-600 hover:text-white rounded-lg transition-colors flex items-center gap-1">
+                            Ver todos (<span id="qtd-total-ofensores-packing-diario">0</span>) ↗
+                        </button>
+                    </div>
+
+                    <div id="lista-top5-ofensores-packing-diario" class="space-y-3">
+                        <p class="text-xs text-gray-400 italic">Nenhum ofensor registrado.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 3. COMPARATIVO DE REGISTROS ENTRE MZ0, MZ1, MZ2, MZ3, HV E RB DO PERÍODO (GRÁFICO DE BARRAS) -->
             <div class="bg-lightCard dark:bg-darkCard p-8 rounded-2xl shadow-sm border border-borderGray/20">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-borderGray/20">
                     <div>
@@ -451,7 +498,7 @@
                             <i data-lucide="bar-chart-2" class="w-5 h-5 text-red-500"></i> Comparativo de Registros por Zona (Hoje)
                         </h3>
                         <p id="subtitulo-grafico-zonas-diario" class="text-xs text-gray-500 dark:text-darkText mt-0.5">
-                            Incidência de casos registrados a partir das 00:00 de hoje entre MZ0, MZ1, MZ2, MZ3 e HV
+                            Incidência de casos registrados a partir das 00:00 de hoje entre MZ0, MZ1, MZ2, MZ3, HV e RB
                         </p>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold mt-3 sm:mt-0">
@@ -469,7 +516,7 @@
                 </div>
             </div>
 
-            <!-- 3. DISTRIBUIÇÃO POR ETD & HORÁRIO DE PICO (DO PERÍODO) -->
+            <!-- 4. DISTRIBUIÇÃO POR ETD & HORÁRIO DE PICO (DO PERÍODO) -->
             <div class="bg-lightCard dark:bg-darkCard p-8 rounded-2xl shadow-sm border border-borderGray/20">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-borderGray/20">
                     <div>
@@ -597,7 +644,7 @@
         </div>
     </div>
 
-    <!-- MODAL: ÁREA DE ATENÇÃO (MZ0, MZ1, MZ2, MZ3, HV) -->
+    <!-- MODAL: ÁREA DE ATENÇÃO (MZ0, MZ1, MZ2, MZ3, HV, RB) -->
     <div id="modal-area-atencao" onclick="fecharModalAreaAtencao(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="bg-lightCard dark:bg-darkCard w-full max-w-lg rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden animate-fade-in">
             
@@ -607,7 +654,7 @@
                     <i data-lucide="alert-octagon" class="w-6 h-6"></i>
                     <div>
                         <h3 class="font-extrabold text-base tracking-tight">Área de Atenção por Zona</h3>
-                        <p class="text-[11px] text-red-100">Comparativo de registros entre MZ0, MZ1, MZ2, MZ3 e HV</p>
+                        <p class="text-[11px] text-red-100">Comparativo de registros entre MZ0, MZ1, MZ2, MZ3, HV e RB</p>
                     </div>
                 </div>
                 <button onclick="fecharModalAreaAtencao()" class="p-1.5 rounded-lg hover:bg-red-700 transition-colors">
@@ -720,10 +767,13 @@
         let chartTempoPackingInstance = null;
         let rankingAreasCache = [];
 
-        // Cache dos ofensores (Picking e Packing)
+        // Cache dos ofensores (Números Gerais e Monitoramento Diário)
         let ofensoresPickingCache = [];
         let ofensoresPackingCache = [];
+        let ofensoresPickingDiarioCache = [];
+        let ofensoresPackingDiarioCache = [];
         let modalOfensoresEtapaAtual = 'picking';
+        let modalOfensoresEscopoAtual = 'geral';
 
         // Estado do filtro de período (Hoje | Semana | Mês)
         let modoPeriodoSelecionado = 'hoje';
@@ -902,6 +952,10 @@
             const tituloCard = document.getElementById('titulo-card-casos');
             const modalTitulo = document.getElementById('modal-titulo-casos');
             const modalSubtitulo = document.getElementById('modal-subtitulo-casos');
+            const tituloOfensoresPick = document.getElementById('titulo-ofensores-picking-diario');
+            const subtituloOfensoresPick = document.getElementById('subtitulo-ofensores-picking-diario');
+            const tituloOfensoresPack = document.getElementById('titulo-ofensores-packing-diario');
+            const subtituloOfensoresPack = document.getElementById('subtitulo-ofensores-packing-diario');
             const tituloZonas = document.getElementById('titulo-grafico-zonas-diario');
             const subtituloZonas = document.getElementById('subtitulo-grafico-zonas-diario');
             const tituloEtd = document.getElementById('titulo-grafico-etd-diario');
@@ -911,16 +965,24 @@
                 if (tituloCard) tituloCard.innerText = 'Casos de Hoje';
                 if (modalTitulo) modalTitulo.innerText = 'Casos de Hoje';
                 if (modalSubtitulo) modalSubtitulo.innerText = 'Solicitações registradas a partir de 00:00 de hoje';
+                if (tituloOfensoresPick) tituloOfensoresPick.innerHTML = `<i data-lucide="user-x" class="w-5 h-5 text-orange-500"></i> Top 5 Ofensores - Picking (Hoje)`;
+                if (subtituloOfensoresPick) subtituloOfensoresPick.innerText = 'LDAPs com maior volume de divergências no Picking hoje (a partir de 00:00)';
+                if (tituloOfensoresPack) tituloOfensoresPack.innerHTML = `<i data-lucide="package-x" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Top 5 Ofensores - Packing (Hoje)`;
+                if (subtituloOfensoresPack) subtituloOfensoresPack.innerText = 'LDAPs com maior volume de divergências no Packing hoje (a partir de 00:00)';
                 if (tituloZonas) tituloZonas.innerHTML = `<i data-lucide="bar-chart-2" class="w-5 h-5 text-red-500"></i> Comparativo de Registros por Zona (Hoje)`;
-                if (subtituloZonas) subtituloZonas.innerText = 'Incidência de casos registrados a partir das 00:00 de hoje entre MZ0, MZ1, MZ2, MZ3 e HV';
+                if (subtituloZonas) subtituloZonas.innerText = 'Incidência de casos registrados a partir das 00:00 de hoje entre MZ0, MZ1, MZ2, MZ3, HV e RB';
                 if (tituloEtd) tituloEtd.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (Hoje)`;
                 if (subtituloEtd) subtituloEtd.innerText = 'Total de tasks do ETD hoje (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)';
             } else {
                 if (tituloCard) tituloCard.innerText = `Casos — ${info.tituloCurto}`;
                 if (modalTitulo) modalTitulo.innerText = `Casos — ${info.tituloCurto}`;
                 if (modalSubtitulo) modalSubtitulo.innerText = `Solicitações registradas em ${info.descricaoCompleta}`;
+                if (tituloOfensoresPick) tituloOfensoresPick.innerHTML = `<i data-lucide="user-x" class="w-5 h-5 text-orange-500"></i> Top 5 Ofensores - Picking (${info.tituloCurto})`;
+                if (subtituloOfensoresPick) subtituloOfensoresPick.innerText = `LDAPs com maior volume de divergências no Picking em ${info.descricaoCompleta}`;
+                if (tituloOfensoresPack) tituloOfensoresPack.innerHTML = `<i data-lucide="package-x" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Top 5 Ofensores - Packing (${info.tituloCurto})`;
+                if (subtituloOfensoresPack) subtituloOfensoresPack.innerText = `LDAPs com maior volume de divergências no Packing em ${info.descricaoCompleta}`;
                 if (tituloZonas) tituloZonas.innerHTML = `<i data-lucide="bar-chart-2" class="w-5 h-5 text-red-500"></i> Comparativo de Registros por Zona (${info.tituloCurto})`;
-                if (subtituloZonas) subtituloZonas.innerText = `Incidência de casos registrados em ${info.descricaoCompleta} entre MZ0, MZ1, MZ2, MZ3 e HV`;
+                if (subtituloZonas) subtituloZonas.innerText = `Incidência de casos registrados em ${info.descricaoCompleta} entre MZ0, MZ1, MZ2, MZ3, HV e RB`;
                 if (tituloEtd) tituloEtd.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (${info.tituloCurto})`;
                 if (subtituloEtd) subtituloEtd.innerText = `Total de tasks do ETD em ${info.descricaoCompleta} (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)`;
             }
@@ -1299,6 +1361,9 @@
                 if (str === 'HV' || str.startsWith('HV-') || str.startsWith('HV ') || /\bHV\b/.test(str)) {
                     return 'HV';
                 }
+                if (str === 'RB' || str.startsWith('RB-') || str.startsWith('RB ') || /\bRB\b/.test(str)) {
+                    return 'RB';
+                }
                 const matchMz = str.match(/MZ[-\s]?([0-3])\b/);
                 if (matchMz) {
                     return `MZ${matchMz[1]}`;
@@ -1366,7 +1431,8 @@
                 'MZ1': 0,
                 'MZ2': 0,
                 'MZ3': 0,
-                'HV': 0
+                'HV': 0,
+                'RB': 0
             };
 
             const motivosPermitidos = [
@@ -1508,21 +1574,61 @@
             popularSelectDatasAuditoria('packing');
             window.atualizarGraficosAuditoria();
 
-            renderizarTop5Ofensores('picking', ofensoresPickingCache);
-            renderizarTop5Ofensores('packing', ofensoresPackingCache);
+            renderizarTop5Ofensores('picking', ofensoresPickingCache, 'geral');
+            renderizarTop5Ofensores('packing', ofensoresPackingCache, 'geral');
         }
 
-        // --- RENDERIZAÇÃO DOS TOP 5 OFENSORES E MODAL COMPLETO ---
-        function renderizarTop5Ofensores(etapa, lista) {
-            const container = document.getElementById(`lista-top5-ofensores-${etapa}`);
-            const qtdTotalEl = document.getElementById(`qtd-total-ofensores-${etapa}`);
+        // --- CÁLCULO E RENDERIZAÇÃO DOS TOP 5 OFENSORES E MODAL COMPLETO ---
+        function calcularRankingOfensores(tarefasLista) {
+            const mapPick = {};
+            const mapPack = {};
+
+            tarefasLista.forEach(t => {
+                const status = (t.status || '').toLowerCase().trim();
+                const resultadoAuditoria = (t.resultado_auditoria || '').trim();
+                const resultadoAuditoriaLower = resultadoAuditoria.toLowerCase();
+                const isInversaoTote = (resultadoAuditoriaLower === 'inversão de tote' || resultadoAuditoriaLower === 'inversao de tote');
+
+                if (t.status_fisico === 'Nao' || isInversaoTote) {
+                    const colabPick = extrairColaborador(t, 'picking');
+                    if (colabPick) {
+                        mapPick[colabPick] = (mapPick[colabPick] || 0) + 1;
+                    }
+                }
+
+                if (resultadoAuditoriaLower !== 'aguardando' &&
+                    resultadoAuditoriaLower !== 'sem divergência' &&
+                    resultadoAuditoriaLower !== 'sem divergencia' &&
+                    !status.includes('lost') &&
+                    !isInversaoTote) {
+
+                    if (t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking) {
+                        const colabPack = extrairColaborador(t, 'packing');
+                        if (colabPack) {
+                            mapPack[colabPack] = (mapPack[colabPack] || 0) + 1;
+                        }
+                    }
+                }
+            });
+
+            return {
+                picking: Object.entries(mapPick).map(([ldap, qtd]) => ({ ldap, qtd })).sort((a, b) => b.qtd - a.qtd),
+                packing: Object.entries(mapPack).map(([ldap, qtd]) => ({ ldap, qtd })).sort((a, b) => b.qtd - a.qtd)
+            };
+        }
+
+        function renderizarTop5Ofensores(etapa, lista, escopo = 'geral') {
+            const sufixo = escopo === 'diario' ? '-diario' : '';
+            const container = document.getElementById(`lista-top5-ofensores-${etapa}${sufixo}`);
+            const qtdTotalEl = document.getElementById(`qtd-total-ofensores-${etapa}${sufixo}`);
             if (qtdTotalEl) qtdTotalEl.innerText = lista.length;
             if (!container) return;
 
             container.innerHTML = '';
 
             if (lista.length === 0) {
-                container.innerHTML = `<p class="text-xs text-gray-400 italic">Nenhum ofensor registrado para ${etapa === 'picking' ? 'Picking' : 'Packing'}.</p>`;
+                const complemento = escopo === 'diario' ? ` em ${obterIntervaloPeriodoAtual().descricaoCompleta}` : '';
+                container.innerHTML = `<p class="text-xs text-gray-400 italic">Nenhum ofensor registrado para ${etapa === 'picking' ? 'Picking' : 'Packing'}${complemento}.</p>`;
                 return;
             }
 
@@ -1556,8 +1662,9 @@
             });
         }
 
-        window.abrirModalOfensores = function(etapa) {
+        window.abrirModalOfensores = function(etapa, escopo = 'geral') {
             modalOfensoresEtapaAtual = etapa;
+            modalOfensoresEscopoAtual = escopo;
             const modal = document.getElementById('modal-ofensores');
             const header = document.getElementById('modal-ofensores-header');
             const titulo = document.getElementById('modal-ofensores-titulo');
@@ -1566,14 +1673,20 @@
 
             if (buscaInput) buscaInput.value = '';
 
+            const sufixoPeriodo = escopo === 'diario' ? ` (${obterIntervaloPeriodoAtual().tituloCurto})` : '';
+
             if (etapa === 'picking') {
                 header.className = 'bg-orange-500 px-6 py-4 flex justify-between items-center text-white shrink-0';
-                titulo.innerText = 'Todos os Ofensores - Picking';
-                subtitulo.innerText = 'Lista completa de colaboradores com divergências no Picking';
+                titulo.innerText = `Todos os Ofensores - Picking${sufixoPeriodo}`;
+                subtitulo.innerText = escopo === 'diario'
+                    ? `Colaboradores com divergências no Picking em ${obterIntervaloPeriodoAtual().descricaoCompleta}`
+                    : 'Lista completa de colaboradores com divergências no Picking';
             } else {
                 header.className = 'bg-stone-600 px-6 py-4 flex justify-between items-center text-white shrink-0';
-                titulo.innerText = 'Todos os Ofensores - Packing';
-                subtitulo.innerText = 'Lista completa de colaboradores com divergências no Packing';
+                titulo.innerText = `Todos os Ofensores - Packing${sufixoPeriodo}`;
+                subtitulo.innerText = escopo === 'diario'
+                    ? `Colaboradores com divergências no Packing em ${obterIntervaloPeriodoAtual().descricaoCompleta}`
+                    : 'Lista completa de colaboradores com divergências no Packing';
             }
 
             renderizarListaModalOfensores();
@@ -1598,7 +1711,13 @@
         };
 
         function renderizarListaModalOfensores() {
-            const listaCompleta = modalOfensoresEtapaAtual === 'picking' ? ofensoresPickingCache : ofensoresPackingCache;
+            let listaCompleta;
+            if (modalOfensoresEscopoAtual === 'diario') {
+                listaCompleta = modalOfensoresEtapaAtual === 'picking' ? ofensoresPickingDiarioCache : ofensoresPackingDiarioCache;
+            } else {
+                listaCompleta = modalOfensoresEtapaAtual === 'picking' ? ofensoresPickingCache : ofensoresPackingCache;
+            }
+
             const termo = (document.getElementById('busca-modal-ofensores')?.value || '').trim().toLowerCase();
             const container = document.getElementById('modal-ofensores-lista');
             const totalLdapsEl = document.getElementById('modal-ofensores-total-ldaps');
@@ -1892,7 +2011,7 @@
         }
 
         // =========================================================================
-        // GRÁFICOS DO MONITORAMENTO DIÁRIO (ZONAS + ETD & PICO DO PERÍODO)
+        // GRÁFICOS E TOP OFENSORES DO MONITORAMENTO DIÁRIO
         // =========================================================================
         window.atualizarGraficosDiarios = function() {
             const tarefasPeriodo = obterTarefasDoPeriodo();
@@ -1901,6 +2020,14 @@
                 const manual = isVazio(t.tote) && isVazio(t.meli) && isVazio(t.etd) && res === 'cycle';
                 return !manual;
             });
+
+            // Atualiza Top 5 Ofensores Picking e Packing do período selecionado
+            const rankingPeriodo = calcularRankingOfensores(tarefasPeriodo);
+            ofensoresPickingDiarioCache = rankingPeriodo.picking;
+            ofensoresPackingDiarioCache = rankingPeriodo.packing;
+
+            renderizarTop5Ofensores('picking', ofensoresPickingDiarioCache, 'diario');
+            renderizarTop5Ofensores('packing', ofensoresPackingDiarioCache, 'diario');
 
             renderizarGraficoZonasDiario(tarefasValidasPeriodo);
             chartEtdDiarioInstance = renderizarGraficoEtdPico('chart-etd-pico-diario', tarefasValidasPeriodo, chartEtdDiarioInstance);
@@ -1913,7 +2040,8 @@
                 'MZ1': 0,
                 'MZ2': 0,
                 'MZ3': 0,
-                'HV': 0
+                'HV': 0,
+                'RB': 0
             };
 
             tarefasPeriodo.forEach(t => {
@@ -1923,7 +2051,7 @@
                 }
             });
 
-            const labels = ['MZ0', 'MZ1', 'MZ2', 'MZ3', 'HV'];
+            const labels = ['MZ0', 'MZ1', 'MZ2', 'MZ3', 'HV', 'RB'];
             const valores = labels.map(z => contagemAreas[z]);
             const maxVal = Math.max(...valores);
             const totalPeriodo = valores.reduce((a, b) => a + b, 0);
@@ -2003,7 +2131,6 @@
             const horaSolicitacao = formatarHoraSolicitacao(msSolicitacao);
             const ldapColaborador = obterColaboradorExibicao(t, etapa);
 
-            // Exibe também a data DD/MM quando o filtro não for "Hoje"
             let dataPrefixo = '';
             if (modoPeriodoSelecionado !== 'hoje' && msSolicitacao) {
                 const d = new Date(msSolicitacao);
