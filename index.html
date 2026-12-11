@@ -50,6 +50,42 @@
         </div>
     </header>
 
+    <!-- BARRA SUPERIOR DIREITA DE FILTRO DE PERÍODO (EXIBIDA NO MONITORAMENTO DIÁRIO) -->
+    <div id="wrapper-filtro-periodo" class="hidden w-full max-w-[1840px] mx-auto px-4 sm:px-8 pt-3 pb-0 flex justify-end">
+        <div class="inline-flex flex-wrap items-center gap-2 bg-lightCard dark:bg-darkCard border border-borderGray/30 rounded-xl p-1.5 shadow-sm">
+            <!-- Botões Hoje / Semana / Mês -->
+            <div class="inline-flex items-center bg-gray-200 dark:bg-black/30 p-1 rounded-lg gap-1" role="group" aria-label="Filtro de período">
+                <button type="button" data-periodo="hoje" onclick="selecionarModoPeriodo('hoje')" class="periodo-btn px-3.5 py-1 rounded-md text-xs font-bold bg-primaryBtn text-white shadow transition-all">
+                    Hoje
+                </button>
+                <button type="button" data-periodo="semana" onclick="selecionarModoPeriodo('semana')" class="periodo-btn px-3.5 py-1 rounded-md text-xs font-bold text-gray-600 dark:text-darkText hover:text-black dark:hover:text-white transition-all">
+                    Semana
+                </button>
+                <button type="button" data-periodo="mes" onclick="selecionarModoPeriodo('mes')" class="periodo-btn px-3.5 py-1 rounded-md text-xs font-bold text-gray-600 dark:text-darkText hover:text-black dark:hover:text-white transition-all">
+                    Mês
+                </button>
+            </div>
+
+            <!-- Seletores dinâmicos de Mês e Semana -->
+            <div id="periodo-subfiltros" class="hidden items-center gap-2 pr-1">
+                <input 
+                    type="month" 
+                    id="seletor-periodo-mes" 
+                    onchange="aoMudarMesPeriodo()"
+                    aria-label="Selecionar mês"
+                    class="px-2.5 py-1 text-xs font-semibold border border-gray-300 dark:border-borderGray rounded-lg bg-white dark:bg-black/30 text-gray-700 dark:text-gray-200 outline-none focus:border-primaryBtn cursor-pointer"
+                />
+
+                <select 
+                    id="seletor-periodo-semana" 
+                    onchange="aoMudarSemanaPeriodo()"
+                    aria-label="Selecionar semana do mês"
+                    class="hidden px-2.5 py-1 text-xs font-semibold border border-gray-300 dark:border-borderGray rounded-lg bg-white dark:bg-black/30 text-gray-700 dark:text-gray-200 outline-none focus:border-primaryBtn cursor-pointer"
+                ></select>
+            </div>
+        </div>
+    </div>
+
     <!-- Conteúdo Principal -->
     <main class="max-w-[1400px] mx-auto px-4 py-6 w-full flex-1">
         
@@ -361,13 +397,13 @@
         <!-- ABA 2: MONITORAMENTO DIÁRIO -->
         <section id="tab-monitoramento-diario" class="page-section hidden space-y-6">
             
-            <!-- 1. CARD COMPACTO CLICÁVEL QUE EXPANDE MODAL (CASOS DE HOJE) -->
+            <!-- 1. CARD COMPACTO CLICÁVEL QUE EXPANDE MODAL (CASOS DO PERÍODO) -->
             <div onclick="abrirModalCasosHoje()" class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl border border-borderGray/30 shadow-sm hover:shadow-md hover:border-primaryBtn/60 transition-all cursor-pointer group">
                 
                 <!-- Cabeçalho do Card Compacto -->
                 <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mb-5">
-                    <div class="flex items-center gap-3">
-                        <h2 class="text-xl font-extrabold text-gray-900 dark:text-white">Casos de Hoje</h2>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 id="titulo-card-casos" class="text-xl font-extrabold text-gray-900 dark:text-white">Casos de Hoje</h2>
                         <span id="badge-contador-casos" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-primaryBtn dark:bg-blue-900/40 dark:text-blue-300">
                             0 casos
                         </span>
@@ -393,7 +429,7 @@
                     </div>
                 </div>
 
-                <!-- Prévia Compacta (3 primeiros registros de hoje a partir de 00:00) -->
+                <!-- Prévia Compacta (3 primeiros registros do período selecionado) -->
                 <div class="grid gap-3" id="lista-operacao-preview">
                     <!-- Preenchido dinamicamente pelo Firebase -->
                 </div>
@@ -407,14 +443,14 @@
                 </div>
             </div>
 
-            <!-- 2. COMPARATIVO DE REGISTROS ENTRE MZ0, MZ1, MZ2, MZ3 E HV DO DIA (GRÁFICO DE BARRAS) -->
+            <!-- 2. COMPARATIVO DE REGISTROS ENTRE MZ0, MZ1, MZ2, MZ3 E HV DO PERÍODO (GRÁFICO DE BARRAS) -->
             <div class="bg-lightCard dark:bg-darkCard p-8 rounded-2xl shadow-sm border border-borderGray/20">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-borderGray/20">
                     <div>
-                        <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                        <h3 id="titulo-grafico-zonas-diario" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                             <i data-lucide="bar-chart-2" class="w-5 h-5 text-red-500"></i> Comparativo de Registros por Zona (Hoje)
                         </h3>
-                        <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                        <p id="subtitulo-grafico-zonas-diario" class="text-xs text-gray-500 dark:text-darkText mt-0.5">
                             Incidência de casos registrados a partir das 00:00 de hoje entre MZ0, MZ1, MZ2, MZ3 e HV
                         </p>
                     </div>
@@ -433,14 +469,14 @@
                 </div>
             </div>
 
-            <!-- 3. DISTRIBUIÇÃO POR ETD & HORÁRIO DE PICO (DO DIA) -->
+            <!-- 3. DISTRIBUIÇÃO POR ETD & HORÁRIO DE PICO (DO PERÍODO) -->
             <div class="bg-lightCard dark:bg-darkCard p-8 rounded-2xl shadow-sm border border-borderGray/20">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-borderGray/20">
                     <div>
-                        <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                        <h3 id="titulo-grafico-etd-diario" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                             <i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (Hoje)
                         </h3>
-                        <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
+                        <p id="subtitulo-grafico-etd-diario" class="text-xs text-gray-500 dark:text-darkText mt-0.5">
                             Total de tasks do ETD hoje (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)
                         </p>
                     </div>
@@ -463,7 +499,7 @@
 
     </main>
 
-    <!-- MODAL EXPANDIDO: TODOS OS CASOS DE HOJE -->
+    <!-- MODAL EXPANDIDO: TODOS OS CASOS DO PERÍODO -->
     <div id="modal-casos-hoje" onclick="fecharModalCasosHoje()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="bg-lightBg dark:bg-darkBg w-full max-w-6xl rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden flex flex-col max-h-[90vh]">
             
@@ -475,12 +511,12 @@
                     </div>
                     <div>
                         <div class="flex items-center gap-2.5">
-                            <h3 class="font-extrabold text-lg text-gray-900 dark:text-white">Casos de Hoje</h3>
+                            <h3 id="modal-titulo-casos" class="font-extrabold text-lg text-gray-900 dark:text-white">Casos de Hoje</h3>
                             <span id="modal-badge-contador-casos" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-primaryBtn dark:bg-blue-900/40 dark:text-blue-300">
                                 0 casos
                             </span>
                         </div>
-                        <p class="text-xs text-gray-500 dark:text-darkText">Solicitações registradas a partir de 00:00 de hoje</p>
+                        <p id="modal-subtitulo-casos" class="text-xs text-gray-500 dark:text-darkText">Solicitações registradas a partir de 00:00 de hoje</p>
                     </div>
                 </div>
 
@@ -688,6 +724,211 @@
         let ofensoresPickingCache = [];
         let ofensoresPackingCache = [];
         let modalOfensoresEtapaAtual = 'picking';
+
+        // Estado do filtro de período (Hoje | Semana | Mês)
+        let modoPeriodoSelecionado = 'hoje';
+
+        // =========================================================================
+        // CONTROLE DO FILTRO DE PERÍODO (HOJE / SEMANA / MÊS)
+        // =========================================================================
+        function inicializarSeletorPeriodo() {
+            const agora = new Date();
+            const ano = agora.getFullYear();
+            const mes = String(agora.getMonth() + 1).padStart(2, '0');
+            const inputMes = document.getElementById('seletor-periodo-mes');
+            if (inputMes) {
+                inputMes.value = `${ano}-${mes}`;
+                preencherSemanasDoMes(ano, agora.getMonth(), true);
+            }
+        }
+
+        function preencherSemanasDoMes(ano, mesIndex, marcarSemanaAtual = false) {
+            const selectSemana = document.getElementById('seletor-periodo-semana');
+            if (!selectSemana) return;
+
+            const ultimoDiaMes = new Date(ano, mesIndex + 1, 0).getDate(); // 28, 29, 30 ou 31
+            const hoje = new Date();
+
+            selectSemana.innerHTML = '';
+            let numSemana = 1;
+
+            for (let diaInicio = 1; diaInicio <= ultimoDiaMes; diaInicio += 7) {
+                const diaFim = Math.min(diaInicio + 6, ultimoDiaMes);
+                const iniStr = String(diaInicio).padStart(2, '0');
+                const fimStr = String(diaFim).padStart(2, '0');
+
+                const opt = document.createElement('option');
+                opt.value = `${diaInicio}-${diaFim}`;
+                opt.textContent = `Semana ${numSemana} - Dia ${iniStr} a ${fimStr}`;
+
+                if (
+                    marcarSemanaAtual &&
+                    hoje.getFullYear() === ano &&
+                    hoje.getMonth() === mesIndex &&
+                    hoje.getDate() >= diaInicio &&
+                    hoje.getDate() <= diaFim
+                ) {
+                    opt.selected = true;
+                }
+
+                selectSemana.appendChild(opt);
+                numSemana++;
+            }
+        }
+
+        window.selecionarModoPeriodo = function(modo) {
+            modoPeriodoSelecionado = modo;
+
+            document.querySelectorAll('.periodo-btn').forEach(btn => {
+                const ativo = btn.getAttribute('data-periodo') === modo;
+                if (ativo) {
+                    btn.classList.add('bg-primaryBtn', 'text-white', 'shadow');
+                    btn.classList.remove('text-gray-600', 'dark:text-darkText', 'hover:text-black', 'dark:hover:text-white');
+                } else {
+                    btn.classList.remove('bg-primaryBtn', 'text-white', 'shadow');
+                    btn.classList.add('text-gray-600', 'dark:text-darkText', 'hover:text-black', 'dark:hover:text-white');
+                }
+            });
+
+            const subfiltros = document.getElementById('periodo-subfiltros');
+            const selectSemana = document.getElementById('seletor-periodo-semana');
+            const inputMes = document.getElementById('seletor-periodo-mes');
+
+            if (modo === 'hoje') {
+                subfiltros.classList.add('hidden');
+                subfiltros.classList.remove('inline-flex');
+                selectSemana.classList.add('hidden');
+            } else if (modo === 'semana') {
+                subfiltros.classList.remove('hidden');
+                subfiltros.classList.add('inline-flex');
+                selectSemana.classList.remove('hidden');
+
+                if (inputMes && inputMes.value) {
+                    const [ano, mes] = inputMes.value.split('-').map(Number);
+                    preencherSemanasDoMes(ano, mes - 1, true);
+                }
+            } else if (modo === 'mes') {
+                subfiltros.classList.remove('hidden');
+                subfiltros.classList.add('inline-flex');
+                selectSemana.classList.add('hidden');
+            }
+
+            atualizarTitulosPeriodo();
+            window.renderizarListaOperacao();
+            window.atualizarGraficosDiarios();
+        };
+
+        window.aoMudarMesPeriodo = function() {
+            const inputMes = document.getElementById('seletor-periodo-mes');
+            if (!inputMes || !inputMes.value) return;
+
+            const [ano, mes] = inputMes.value.split('-').map(Number);
+            if (modoPeriodoSelecionado === 'semana') {
+                preencherSemanasDoMes(ano, mes - 1, false);
+            }
+
+            atualizarTitulosPeriodo();
+            window.renderizarListaOperacao();
+            window.atualizarGraficosDiarios();
+        };
+
+        window.aoMudarSemanaPeriodo = function() {
+            atualizarTitulosPeriodo();
+            window.renderizarListaOperacao();
+            window.atualizarGraficosDiarios();
+        };
+
+        function obterIntervaloPeriodoAtual() {
+            const agora = new Date();
+
+            if (modoPeriodoSelecionado === 'hoje') {
+                const inicioMs = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 0, 0, 0, 0).getTime();
+                const fimMs = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 23, 59, 59, 999).getTime();
+                const dataArquivo = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+                return {
+                    modo: 'hoje',
+                    inicioMs,
+                    fimMs,
+                    tituloCurto: 'Hoje',
+                    descricaoCompleta: 'hoje (a partir de 00:00)',
+                    nomeArquivo: `casos_de_hoje_${dataArquivo}.csv`
+                };
+            }
+
+            const inputMesVal = document.getElementById('seletor-periodo-mes')?.value || `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}`;
+            const [ano, mes] = inputMesVal.split('-').map(Number);
+            const mesIndex = mes - 1;
+            const nomeMesRaw = new Date(ano, mesIndex, 1).toLocaleDateString('pt-BR', { month: 'long' });
+            const nomeMes = nomeMesRaw.charAt(0).toUpperCase() + nomeMesRaw.slice(1);
+            const mesSlug = normalizarTexto(nomeMes).replace(/\s+/g, '_');
+
+            if (modoPeriodoSelecionado === 'semana') {
+                const selectSemana = document.getElementById('seletor-periodo-semana');
+                const [diaIni, diaFim] = (selectSemana?.value || '1-7').split('-').map(Number);
+                const textoSemana = selectSemana?.options[selectSemana.selectedIndex]?.text || `Semana 1 - Dia 01 a 07`;
+                const semanaSlug = normalizarTexto(textoSemana.split('-')[0]).replace(/\s+/g, '_');
+
+                const inicioMs = new Date(ano, mesIndex, diaIni, 0, 0, 0, 0).getTime();
+                const fimMs = new Date(ano, mesIndex, diaFim, 23, 59, 59, 999).getTime();
+
+                return {
+                    modo: 'semana',
+                    inicioMs,
+                    fimMs,
+                    tituloCurto: `${textoSemana} · ${nomeMes}/${ano}`,
+                    descricaoCompleta: `${textoSemana} (${nomeMes}/${ano})`,
+                    nomeArquivo: `casos_${semanaSlug}_${mesSlug}_${ano}.csv`
+                };
+            }
+
+            // Modo 'mes'
+            const ultimoDiaMes = new Date(ano, mesIndex + 1, 0).getDate();
+            const inicioMs = new Date(ano, mesIndex, 1, 0, 0, 0, 0).getTime();
+            const fimMs = new Date(ano, mesIndex, ultimoDiaMes, 23, 59, 59, 999).getTime();
+
+            return {
+                modo: 'mes',
+                inicioMs,
+                fimMs,
+                tituloCurto: `${nomeMes}/${ano}`,
+                descricaoCompleta: `${nomeMes}/${ano}`,
+                nomeArquivo: `casos_mes_${mesSlug}_${ano}.csv`
+            };
+        }
+
+        function atualizarTitulosPeriodo() {
+            const info = obterIntervaloPeriodoAtual();
+
+            const tituloCard = document.getElementById('titulo-card-casos');
+            const modalTitulo = document.getElementById('modal-titulo-casos');
+            const modalSubtitulo = document.getElementById('modal-subtitulo-casos');
+            const tituloZonas = document.getElementById('titulo-grafico-zonas-diario');
+            const subtituloZonas = document.getElementById('subtitulo-grafico-zonas-diario');
+            const tituloEtd = document.getElementById('titulo-grafico-etd-diario');
+            const subtituloEtd = document.getElementById('subtitulo-grafico-etd-diario');
+
+            if (info.modo === 'hoje') {
+                if (tituloCard) tituloCard.innerText = 'Casos de Hoje';
+                if (modalTitulo) modalTitulo.innerText = 'Casos de Hoje';
+                if (modalSubtitulo) modalSubtitulo.innerText = 'Solicitações registradas a partir de 00:00 de hoje';
+                if (tituloZonas) tituloZonas.innerHTML = `<i data-lucide="bar-chart-2" class="w-5 h-5 text-red-500"></i> Comparativo de Registros por Zona (Hoje)`;
+                if (subtituloZonas) subtituloZonas.innerText = 'Incidência de casos registrados a partir das 00:00 de hoje entre MZ0, MZ1, MZ2, MZ3 e HV';
+                if (tituloEtd) tituloEtd.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (Hoje)`;
+                if (subtituloEtd) subtituloEtd.innerText = 'Total de tasks do ETD hoje (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)';
+            } else {
+                if (tituloCard) tituloCard.innerText = `Casos — ${info.tituloCurto}`;
+                if (modalTitulo) modalTitulo.innerText = `Casos — ${info.tituloCurto}`;
+                if (modalSubtitulo) modalSubtitulo.innerText = `Solicitações registradas em ${info.descricaoCompleta}`;
+                if (tituloZonas) tituloZonas.innerHTML = `<i data-lucide="bar-chart-2" class="w-5 h-5 text-red-500"></i> Comparativo de Registros por Zona (${info.tituloCurto})`;
+                if (subtituloZonas) subtituloZonas.innerText = `Incidência de casos registrados em ${info.descricaoCompleta} entre MZ0, MZ1, MZ2, MZ3 e HV`;
+                if (tituloEtd) tituloEtd.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (${info.tituloCurto})`;
+                if (subtituloEtd) subtituloEtd.innerText = `Total de tasks do ETD em ${info.descricaoCompleta} (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)`;
+            }
+
+            lucide.createIcons();
+        }
+
+        inicializarSeletorPeriodo();
 
         // =========================================================================
         // CARREGAMENTO DE LDAPS DA PLANILHA GOOGLE SHEETS (ABA: reps)
@@ -1067,7 +1308,6 @@
         }
 
         function extrairHoraDoItem(t) {
-            // Prioriza o horário da solicitação
             const msSol = extrairTimestampSolicitacao(t);
             if (msSol) return new Date(msSol).getHours();
 
@@ -1603,35 +1843,37 @@
         }
 
         // =========================================================================
-        // MONITORAMENTO DIÁRIO: APENAS REGISTROS A PARTIR DE 00:00 DO DIA ATUAL
+        // MONITORAMENTO DIÁRIO: FILTRAGEM POR HOJE, SEMANA OU MÊS
         // =========================================================================
-        function isRegistroDeHoje(t) {
-            const inicioDiaHojeMs = new Date().setHours(0, 0, 0, 0);
-
+        function extrairTimestampDoRegistro(t) {
             const msSolicitacao = extrairTimestampSolicitacao(t);
-            if (msSolicitacao) {
-                return msSolicitacao >= inicioDiaHojeMs;
-            }
+            if (msSolicitacao) return msSolicitacao;
 
             for (const key of Object.keys(t)) {
                 if (/data|criad|registrad|hora|timestamp/i.test(key)) {
                     const ms = parseTimestampMs(t[key]);
-                    if (ms) return ms >= inicioDiaHojeMs;
+                    if (ms) return ms;
                 }
             }
-
-            return false;
+            return null;
         }
 
-        function obterTarefasDeHoje() {
-            return tarefasCache.filter(t => isRegistroDeHoje(t));
+        function isRegistroNoPeriodo(t) {
+            const { inicioMs, fimMs } = obterIntervaloPeriodoAtual();
+            const ms = extrairTimestampDoRegistro(t);
+            if (!ms) return false;
+            return ms >= inicioMs && ms <= fimMs;
+        }
+
+        function obterTarefasDoPeriodo() {
+            return tarefasCache.filter(t => isRegistroNoPeriodo(t));
         }
 
         function obterCasosFiltrados() {
             const termo = (document.getElementById('busca-diaria')?.value || '').trim().toLowerCase();
             const statusFiltro = (document.getElementById('filtro-status-diario')?.value || '').trim().toLowerCase();
 
-            return obterTarefasDeHoje()
+            return obterTarefasDoPeriodo()
                 .filter(t => {
                     const st = (t.status || 'pendente').toLowerCase().trim();
                     if (statusFiltro && st !== statusFiltro) return false;
@@ -1643,28 +1885,29 @@
                     return true;
                 })
                 .sort((a, b) => {
-                    const msA = extrairTimestampSolicitacao(a) || 0;
-                    const msB = extrairTimestampSolicitacao(b) || 0;
+                    const msA = extrairTimestampDoRegistro(a) || 0;
+                    const msB = extrairTimestampDoRegistro(b) || 0;
                     return msB - msA;
                 });
         }
 
         // =========================================================================
-        // GRÁFICOS DO MONITORAMENTO DIÁRIO (ZONAS DO DIA + ETD & PICO DO DIA)
+        // GRÁFICOS DO MONITORAMENTO DIÁRIO (ZONAS + ETD & PICO DO PERÍODO)
         // =========================================================================
         window.atualizarGraficosDiarios = function() {
-            const tarefasHoje = obterTarefasDeHoje();
-            const tarefasValidasHoje = tarefasHoje.filter(t => {
+            const tarefasPeriodo = obterTarefasDoPeriodo();
+            const tarefasValidasPeriodo = tarefasPeriodo.filter(t => {
                 const res = (t.resultado_auditoria || '').trim().toLowerCase();
                 const manual = isVazio(t.tote) && isVazio(t.meli) && isVazio(t.etd) && res === 'cycle';
                 return !manual;
             });
 
-            renderizarGraficoZonasDiario(tarefasValidasHoje);
-            chartEtdDiarioInstance = renderizarGraficoEtdPico('chart-etd-pico-diario', tarefasValidasHoje, chartEtdDiarioInstance);
+            renderizarGraficoZonasDiario(tarefasValidasPeriodo);
+            chartEtdDiarioInstance = renderizarGraficoEtdPico('chart-etd-pico-diario', tarefasValidasPeriodo, chartEtdDiarioInstance);
         };
 
-        function renderizarGraficoZonasDiario(tarefasHoje) {
+        function renderizarGraficoZonasDiario(tarefasPeriodo) {
+            const infoPeriodo = obterIntervaloPeriodoAtual();
             const contagemAreas = {
                 'MZ0': 0,
                 'MZ1': 0,
@@ -1673,7 +1916,7 @@
                 'HV': 0
             };
 
-            tarefasHoje.forEach(t => {
+            tarefasPeriodo.forEach(t => {
                 const zona = extrairZonaMZ(t);
                 if (zona && contagemAreas.hasOwnProperty(zona)) {
                     contagemAreas[zona]++;
@@ -1683,7 +1926,7 @@
             const labels = ['MZ0', 'MZ1', 'MZ2', 'MZ3', 'HV'];
             const valores = labels.map(z => contagemAreas[z]);
             const maxVal = Math.max(...valores);
-            const totalDia = valores.reduce((a, b) => a + b, 0);
+            const totalPeriodo = valores.reduce((a, b) => a + b, 0);
 
             const ctx = document.getElementById('chart-zonas-diario');
             if (!ctx) return;
@@ -1701,7 +1944,7 @@
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: 'Registros de Hoje',
+                        label: `Registros (${infoPeriodo.tituloCurto})`,
                         data: valores,
                         backgroundColor: coresBarras,
                         borderRadius: 6,
@@ -1718,8 +1961,8 @@
                             callbacks: {
                                 label: function(context) {
                                     const qtd = context.raw || 0;
-                                    const pct = totalDia > 0 ? ((qtd / totalDia) * 100).toFixed(1) : '0.0';
-                                    return ` ${qtd} registros (${pct}% do total mapeado hoje)`;
+                                    const pct = totalPeriodo > 0 ? ((qtd / totalPeriodo) * 100).toFixed(1) : '0.0';
+                                    return ` ${qtd} registros (${pct}% do total mapeado)`;
                                 }
                             }
                         }
@@ -1741,7 +1984,7 @@
                             },
                             title: {
                                 display: true,
-                                text: 'Quantidade de Registros (Hoje)',
+                                text: `Quantidade de Registros (${infoPeriodo.tituloCurto})`,
                                 color: corTexto,
                                 font: { size: 10, weight: 'bold' }
                             }
@@ -1756,9 +1999,18 @@
             const stLower = st.toLowerCase().trim();
             const isPacking = stLower === 'aguardando auditoria packing';
             const etapa = isPacking ? 'packing' : 'picking';
-            const msSolicitacao = extrairTimestampSolicitacao(t);
+            const msSolicitacao = extrairTimestampDoRegistro(t);
             const horaSolicitacao = formatarHoraSolicitacao(msSolicitacao);
             const ldapColaborador = obterColaboradorExibicao(t, etapa);
+
+            // Exibe também a data DD/MM quando o filtro não for "Hoje"
+            let dataPrefixo = '';
+            if (modoPeriodoSelecionado !== 'hoje' && msSolicitacao) {
+                const d = new Date(msSolicitacao);
+                const diaStr = String(d.getDate()).padStart(2, '0');
+                const mesStr = String(d.getMonth() + 1).padStart(2, '0');
+                dataPrefixo = `${diaStr}/${mesStr} `;
+            }
 
             let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200';
             if (stLower === 'auditado' || stLower.includes('lost')) {
@@ -1775,7 +2027,7 @@
                     <div>
                         <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
                         <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
-                            Colaborador: <b>${ldapColaborador}</b> | ETD: ${t.etd || '--:--'} | Solicitação: <b>${horaSolicitacao}</b>
+                            Colaborador: <b>${ldapColaborador}</b> | ETD: ${t.etd || '--:--'} | Solicitação: <b>${dataPrefixo}${horaSolicitacao}</b>
                         </p>
                     </div>
                 </div>
@@ -1811,26 +2063,27 @@
             const textoPreview = document.getElementById('texto-preview-casos');
             const rodapeModal = document.getElementById('modal-rodape-resumo');
 
+            const infoPeriodo = obterIntervaloPeriodoAtual();
             const filtradas = obterCasosFiltrados();
             const qtdTotal = filtradas.length;
             const textoContador = `${qtdTotal} ${qtdTotal === 1 ? 'caso' : 'casos'}`;
 
             if (badgeCard) badgeCard.innerText = textoContador;
             if (badgeModal) badgeModal.innerText = textoContador;
-            if (rodapeModal) rodapeModal.innerText = `Total exibido (a partir de 00:00): ${qtdTotal} ${qtdTotal === 1 ? 'registro' : 'registros'}`;
+            if (rodapeModal) rodapeModal.innerText = `Total exibido (${infoPeriodo.descricaoCompleta}): ${qtdTotal} ${qtdTotal === 1 ? 'registro' : 'registros'}`;
 
             if (previewEl) {
                 previewEl.innerHTML = '';
                 if (qtdTotal === 0) {
-                    previewEl.innerHTML = `<div class="p-6 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task registrada hoje (a partir de 00:00) para os filtros selecionados.</div>`;
-                    if (textoPreview) textoPreview.innerText = 'Nenhum registro encontrado hoje';
+                    previewEl.innerHTML = `<div class="p-6 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task registrada em ${infoPeriodo.descricaoCompleta} para os filtros selecionados.</div>`;
+                    if (textoPreview) textoPreview.innerText = `Nenhum registro encontrado em ${infoPeriodo.descricaoCompleta}`;
                 } else {
                     const qtdMostrada = Math.min(3, qtdTotal);
                     filtradas.slice(0, 3).forEach(t => {
                         previewEl.appendChild(criarCardCasoElemento(t, true));
                     });
                     if (textoPreview) {
-                        textoPreview.innerText = `Exibindo ${qtdMostrada} de ${qtdTotal} registros de hoje (a partir de 00:00)`;
+                        textoPreview.innerText = `Exibindo ${qtdMostrada} de ${qtdTotal} registros de ${infoPeriodo.descricaoCompleta}`;
                     }
                 }
             }
@@ -1838,7 +2091,7 @@
             if (completaEl) {
                 completaEl.innerHTML = '';
                 if (qtdTotal === 0) {
-                    completaEl.innerHTML = `<div class="bg-lightCard dark:bg-darkCard p-8 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task registrada hoje (a partir de 00:00) para os filtros selecionados.</div>`;
+                    completaEl.innerHTML = `<div class="bg-lightCard dark:bg-darkCard p-8 rounded-xl border border-borderGray/20 text-center text-sm text-gray-500">Nenhuma task registrada em ${infoPeriodo.descricaoCompleta} para os filtros selecionados.</div>`;
                 } else {
                     filtradas.forEach(t => {
                         completaEl.appendChild(criarCardCasoElemento(t, false));
@@ -1866,15 +2119,21 @@
         };
 
         window.baixarCasosHojeCSV = function() {
+            const infoPeriodo = obterIntervaloPeriodoAtual();
             const filtradas = obterCasosFiltrados();
             if (filtradas.length === 0) {
-                alert("Não há registros de hoje para baixar com os filtros atuais.");
+                alert(`Não há registros em ${infoPeriodo.descricaoCompleta} para baixar com os filtros atuais.`);
                 return;
             }
 
-            const cabecalho = ['ID', 'Status', 'TOTE', 'MELI', 'MZ', 'Colaborador (LDAP)', 'ETD', 'Hora Solicitacao', 'Registrado Por', 'Resultado Auditoria'];
+            const cabecalho = ['ID', 'Status', 'TOTE', 'MELI', 'MZ', 'Colaborador (LDAP)', 'ETD', 'Data Solicitacao', 'Hora Solicitacao', 'Registrado Por', 'Resultado Auditoria'];
             const linhas = filtradas.map(t => {
-                const msSolicitacao = extrairTimestampSolicitacao(t);
+                const msSolicitacao = extrairTimestampDoRegistro(t);
+                let dataFmt = '';
+                if (msSolicitacao) {
+                    const d = new Date(msSolicitacao);
+                    dataFmt = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+                }
                 const cols = [
                     t.id || '',
                     t.status || 'Pendente',
@@ -1883,6 +2142,7 @@
                     t.mz || '',
                     obterColaboradorExibicao(t),
                     t.etd || '',
+                    dataFmt,
                     formatarHoraSolicitacao(msSolicitacao),
                     t.registradoPor || t.registrado_por || '',
                     t.resultado_auditoria || ''
@@ -1894,11 +2154,9 @@
             const blob = new Blob([csvConteudo], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
 
-            const hoje = new Date();
-            const dataStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
             const link = document.createElement('a');
             link.href = url;
-            link.download = `casos_de_hoje_${dataStr}.csv`;
+            link.download = infoPeriodo.nomeArquivo;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -2377,8 +2635,13 @@
                 document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
                 document.getElementById(`tab-${tabId}`).classList.remove('hidden');
 
+                const wrapperFiltro = document.getElementById('wrapper-filtro-periodo');
                 if (tabId === 'monitoramento-diario') {
+                    if (wrapperFiltro) wrapperFiltro.classList.remove('hidden');
+                    window.renderizarListaOperacao();
                     window.atualizarGraficosDiarios();
+                } else {
+                    if (wrapperFiltro) wrapperFiltro.classList.add('hidden');
                 }
             });
         });
