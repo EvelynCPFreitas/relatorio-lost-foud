@@ -863,6 +863,7 @@
         // CONSTANTES DO TURNO T1 (06:20 às 15:50) E INTERVALO DE ALMOÇO (1 HORA)
         // =========================================================================
         const DURACAO_ALMOCO_MS = 60 * 60 * 1000; // 1 hora em milissegundos
+        const LABEL_SEM_LDAP = 'não identificado (sem ldap)';
 
         let tarefasCache = [];
         let chartCulpabilidadeInstance = null;
@@ -1591,10 +1592,8 @@
                 const isInversaoTote = (resultadoAuditoriaLower === 'inversão de tote' || resultadoAuditoriaLower === 'inversao de tote');
                 if (t.status_fisico === 'Nao' || isInversaoTote) {
                     divPicking++;
-                    const colabPick = extrairColaborador(t, 'picking');
-                    if (colabPick) {
-                        mapOfensoresPicking[colabPick] = (mapOfensoresPicking[colabPick] || 0) + 1;
-                    }
+                    const colabPick = extrairColaborador(t, 'picking') || LABEL_SEM_LDAP;
+                    mapOfensoresPicking[colabPick] = (mapOfensoresPicking[colabPick] || 0) + 1;
                 }
 
                 if (resultadoAuditoriaLower !== 'aguardando' && 
@@ -1605,10 +1604,8 @@
                     
                     if (t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking) {
                         divPacking++;
-                        const colabPack = extrairColaborador(t, 'packing');
-                        if (colabPack) {
-                            mapOfensoresPacking[colabPack] = (mapOfensoresPacking[colabPack] || 0) + 1;
-                        }
+                        const colabPack = extrairColaborador(t, 'packing') || LABEL_SEM_LDAP;
+                        mapOfensoresPacking[colabPack] = (mapOfensoresPacking[colabPack] || 0) + 1;
                     }
                 }
 
@@ -1693,7 +1690,7 @@
         }
 
         window.abrirPerfilLdap = function(ldapAlvo) {
-            if (!ldapAlvo || ldapAlvo === 'n/a') return;
+            if (!ldapAlvo || ldapAlvo === 'n/a' || ldapAlvo.toLowerCase() === LABEL_SEM_LDAP) return;
             const ldapNorm = String(ldapAlvo).trim().toLowerCase();
 
             let totalPicking = 0;
@@ -1878,10 +1875,8 @@
                 const isInversaoTote = (resultadoAuditoriaLower === 'inversão de tote' || resultadoAuditoriaLower === 'inversao de tote');
 
                 if (t.status_fisico === 'Nao' || isInversaoTote) {
-                    const colabPick = extrairColaborador(t, 'picking');
-                    if (colabPick) {
-                        mapPick[colabPick] = (mapPick[colabPick] || 0) + 1;
-                    }
+                    const colabPick = extrairColaborador(t, 'picking') || LABEL_SEM_LDAP;
+                    mapPick[colabPick] = (mapPick[colabPick] || 0) + 1;
                 }
 
                 if (resultadoAuditoriaLower !== 'aguardando' &&
@@ -1891,10 +1886,8 @@
                     !isInversaoTote) {
 
                     if (t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking) {
-                        const colabPack = extrairColaborador(t, 'packing');
-                        if (colabPack) {
-                            mapPack[colabPack] = (mapPack[colabPack] || 0) + 1;
-                        }
+                        const colabPack = extrairColaborador(t, 'packing') || LABEL_SEM_LDAP;
+                        mapPack[colabPack] = (mapPack[colabPack] || 0) + 1;
                     }
                 }
             });
@@ -1929,25 +1922,40 @@
             top5.forEach((item, index) => {
                 const pct = totalCasos > 0 ? ((item.qtd / totalCasos) * 100).toFixed(1) : '0.0';
                 const largura = maxQtd > 0 ? ((item.qtd / maxQtd) * 100).toFixed(0) : 0;
+                const isSemLdap = item.ldap.toLowerCase() === LABEL_SEM_LDAP;
                 const ldapSeguro = escaparAttrHtml(item.ldap);
 
                 const row = document.createElement('div');
-                row.setAttribute('onclick', `abrirPerfilLdap('${ldapSeguro}')`);
-                row.title = 'Clique para ver o perfil e histórico de auditoria';
-                row.className = 'p-3 rounded-lg bg-gray-50/70 dark:bg-black/20 border border-borderGray/15 cursor-pointer hover:border-primaryBtn/60 hover:bg-blue-50/40 dark:hover:bg-white/5 transition-all group';
+                if (!isSemLdap) {
+                    row.setAttribute('onclick', `abrirPerfilLdap('${ldapSeguro}')`);
+                    row.title = 'Clique para ver o perfil e histórico de auditoria';
+                    row.className = 'p-3 rounded-lg bg-gray-50/70 dark:bg-black/20 border border-borderGray/15 cursor-pointer hover:border-primaryBtn/60 hover:bg-blue-50/40 dark:hover:bg-white/5 transition-all group';
+                } else {
+                    row.title = 'Registros sem LDAP vinculado na planilha/sistema';
+                    row.className = 'p-3 rounded-lg bg-gray-100/80 dark:bg-black/30 border border-dashed border-borderGray/30';
+                }
+
+                const badgeAcao = isSemLdap
+                    ? `<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">Sem LDAP</span>`
+                    : `<span class="text-[10px] font-semibold text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Ver perfil ↗</span>`;
+
+                const nomeClasse = isSemLdap
+                    ? 'text-sm font-semibold italic text-gray-500 dark:text-gray-400'
+                    : 'text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-primaryBtn dark:group-hover:text-blue-400 group-hover:underline transition-colors';
+
                 row.innerHTML = `
                     <div class="flex justify-between items-center mb-1.5">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-extrabold ${index === 0 ? corTextoDestaque : 'text-gray-500 dark:text-gray-400'} w-6">${index + 1}º</span>
-                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-primaryBtn dark:group-hover:text-blue-400 group-hover:underline transition-colors">${item.ldap}</span>
-                            <span class="text-[10px] font-semibold text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Ver perfil ↗</span>
+                            <span class="${nomeClasse}">${item.ldap}</span>
+                            ${badgeAcao}
                         </div>
                         <div class="text-xs font-bold text-gray-700 dark:text-gray-300">
                             ${item.qtd} <span class="text-gray-400 font-normal">casos (${pct}%)</span>
                         </div>
                     </div>
                     <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
-                        <div class="${corBarra} h-2 rounded-full transition-all duration-500" style="width: ${largura}%"></div>
+                        <div class="${isSemLdap ? 'bg-gray-400' : corBarra} h-2 rounded-full transition-all duration-500" style="width: ${largura}%"></div>
                     </div>
                 `;
                 container.appendChild(row);
@@ -2039,25 +2047,40 @@
                 const posOriginal = listaCompleta.findIndex(x => x.ldap === item.ldap) + 1;
                 const pct = totalCasosGeral > 0 ? ((item.qtd / totalCasosGeral) * 100).toFixed(1) : '0.0';
                 const largura = maxQtd > 0 ? ((item.qtd / maxQtd) * 100).toFixed(0) : 0;
+                const isSemLdap = item.ldap.toLowerCase() === LABEL_SEM_LDAP;
                 const ldapSeguro = escaparAttrHtml(item.ldap);
 
                 const row = document.createElement('div');
-                row.setAttribute('onclick', `abrirPerfilLdap('${ldapSeguro}')`);
-                row.title = 'Clique para ver o perfil e histórico de auditoria';
-                row.className = 'p-3 rounded-xl bg-gray-50/70 dark:bg-black/20 border border-borderGray/15 cursor-pointer hover:border-primaryBtn/60 hover:bg-blue-50/40 dark:hover:bg-white/5 transition-all group';
+                if (!isSemLdap) {
+                    row.setAttribute('onclick', `abrirPerfilLdap('${ldapSeguro}')`);
+                    row.title = 'Clique para ver o perfil e histórico de auditoria';
+                    row.className = 'p-3 rounded-xl bg-gray-50/70 dark:bg-black/20 border border-borderGray/15 cursor-pointer hover:border-primaryBtn/60 hover:bg-blue-50/40 dark:hover:bg-white/5 transition-all group';
+                } else {
+                    row.title = 'Registros sem LDAP vinculado na planilha/sistema';
+                    row.className = 'p-3 rounded-xl bg-gray-100/80 dark:bg-black/30 border border-dashed border-borderGray/30';
+                }
+
+                const badgeAcao = isSemLdap
+                    ? `<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">Sem LDAP</span>`
+                    : `<span class="text-[10px] font-semibold text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Perfil ↗</span>`;
+
+                const nomeClasse = isSemLdap
+                    ? 'text-sm font-semibold italic text-gray-500 dark:text-gray-400'
+                    : 'text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-primaryBtn dark:group-hover:text-blue-400 group-hover:underline';
+
                 row.innerHTML = `
                     <div class="flex justify-between items-center mb-1.5">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-extrabold text-gray-500 dark:text-gray-400 w-7">${posOriginal}º</span>
-                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-primaryBtn dark:group-hover:text-blue-400 group-hover:underline">${item.ldap}</span>
-                            <span class="text-[10px] font-semibold text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Perfil ↗</span>
+                            <span class="${nomeClasse}">${item.ldap}</span>
+                            ${badgeAcao}
                         </div>
                         <div class="text-xs font-bold text-gray-700 dark:text-gray-300">
                             ${item.qtd} <span class="text-gray-400 font-normal">casos (${pct}%)</span>
                         </div>
                     </div>
                     <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 overflow-hidden">
-                        <div class="${corBarra} h-1.5 rounded-full" style="width: ${largura}%"></div>
+                        <div class="${isSemLdap ? 'bg-gray-400' : corBarra} h-1.5 rounded-full" style="width: ${largura}%"></div>
                     </div>
                 `;
                 container.appendChild(row);
