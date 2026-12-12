@@ -357,7 +357,7 @@
                                 <i data-lucide="user-x" class="w-5 h-5 text-orange-500"></i> Top 5 Ofensores - Picking
                             </h3>
                             <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
-                                LDAPs com maior volume de divergências no Picking
+                                LDAPs com maior volume de divergências no Picking · <span class="italic">Clique no LDAP para ver o perfil</span>
                             </p>
                         </div>
                         <button onclick="abrirModalOfensores('picking', 'geral')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-orange-600 dark:text-orange-300 bg-orange-100 dark:bg-orange-900/40 hover:bg-orange-500 hover:text-white rounded-lg transition-colors flex items-center gap-1">
@@ -378,7 +378,7 @@
                                 <i data-lucide="package-x" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Top 5 Ofensores - Packing
                             </h3>
                             <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
-                                LDAPs com maior volume de divergências no Packing
+                                LDAPs com maior volume de divergências no Packing · <span class="italic">Clique no LDAP para ver o perfil</span>
                             </p>
                         </div>
                         <button onclick="abrirModalOfensores('packing', 'geral')" class="self-start sm:self-center px-3 py-1.5 text-xs font-bold text-stone-700 dark:text-stone-300 bg-stone-200 dark:bg-stone-800 hover:bg-stone-600 hover:text-white rounded-lg transition-colors flex items-center gap-1">
@@ -705,7 +705,7 @@
                     <i data-lucide="users" class="w-6 h-6"></i>
                     <div>
                         <h3 class="font-extrabold text-base tracking-tight" id="modal-ofensores-titulo">Todos os Ofensores</h3>
-                        <p class="text-[11px] opacity-90" id="modal-ofensores-subtitulo">Ranking completo por LDAP</p>
+                        <p class="text-[11px] opacity-90" id="modal-ofensores-subtitulo">Clique em um colaborador para abrir o perfil</p>
                     </div>
                 </div>
                 <button onclick="fecharModalOfensores()" class="p-1.5 rounded-lg hover:bg-black/20 transition-colors">
@@ -731,6 +731,112 @@
                 </span>
                 <button onclick="fecharModalOfensores()" class="px-4 py-1.5 bg-primaryBtn text-white text-xs font-bold rounded-lg hover:bg-blue-900 transition-colors">
                     Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PERFIL DO COLABORADOR (LDAP) -->
+    <div id="modal-perfil-ldap" onclick="fecharModalPerfilLdap()" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="bg-lightCard dark:bg-darkCard w-full max-w-2xl rounded-2xl shadow-2xl border border-borderGray/30 overflow-hidden flex flex-col max-h-[90vh]">
+            
+            <!-- Cabeçalho do Perfil -->
+            <div class="bg-primaryBtn px-6 py-5 flex justify-between items-center text-white shrink-0">
+                <div class="flex items-center gap-3.5">
+                    <div id="perfil-ldap-avatar" class="w-12 h-12 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-lg font-black uppercase tracking-wider shrink-0">
+                        --
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 id="perfil-ldap-codigo" class="font-extrabold text-xl tracking-tight">--</h3>
+                            <span id="perfil-ldap-badge-total" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-white/20 text-white">
+                                0 ocorrências
+                            </span>
+                        </div>
+                        <p id="perfil-ldap-nome" class="text-xs text-blue-200 mt-0.5">Colaborador Operacional</p>
+                    </div>
+                </div>
+                <button onclick="fecharModalPerfilLdap()" title="Fechar perfil" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Conteúdo Rolável do Perfil -->
+            <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                
+                <!-- Cards de Indicadores Principais -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <!-- Inconclusivo -->
+                    <div class="bg-amber-50/70 dark:bg-black/25 p-4 rounded-xl border border-amber-200 dark:border-amber-900/40">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">Inconclusivo</span>
+                            <i data-lucide="help-circle" class="w-4 h-4 text-amber-500"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="perfil-pct-inconclusivo" class="text-3xl font-black text-amber-600 dark:text-amber-400">0%</span>
+                            <span id="perfil-qtd-inconclusivo" class="text-xs font-semibold text-gray-500 dark:text-gray-400">(0 casos)</span>
+                        </div>
+                        <p class="text-[10px] text-gray-500 dark:text-darkText mt-1.5">Do total de registros do LDAP</p>
+                    </div>
+
+                    <!-- Picking Massivo -->
+                    <div class="bg-orange-50/70 dark:bg-black/25 p-4 rounded-xl border border-orange-200 dark:border-orange-900/40">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-orange-700 dark:text-orange-400">Picking Massivo</span>
+                            <i data-lucide="layers" class="w-4 h-4 text-orange-500"></i>
+                        </div>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="perfil-pct-massivo" class="text-3xl font-black text-orange-600 dark:text-orange-400">0%</span>
+                            <span id="perfil-qtd-massivo" class="text-xs font-semibold text-gray-500 dark:text-gray-400">(0 casos)</span>
+                        </div>
+                        <p class="text-[10px] text-gray-500 dark:text-darkText mt-1.5">Do total de registros do LDAP</p>
+                    </div>
+
+                    <!-- Mês de Maior Ocorrência -->
+                    <div class="bg-red-50/70 dark:bg-black/25 p-4 rounded-xl border border-red-200 dark:border-red-900/40">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-700 dark:text-red-400">Mês de Pico</span>
+                            <i data-lucide="calendar-alert" class="w-4 h-4 text-red-500"></i>
+                        </div>
+                        <div class="mt-1">
+                            <span id="perfil-mes-pico-nome" class="text-xl font-black text-red-600 dark:text-red-400 block leading-tight">--</span>
+                            <span id="perfil-mes-pico-qtd" class="text-xs font-semibold text-gray-600 dark:text-gray-300 mt-0.5 block">0 ocorrências</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo por Etapa (Picking vs Packing) -->
+                <div class="grid grid-cols-2 gap-3 bg-gray-50 dark:bg-black/20 p-3.5 rounded-xl border border-borderGray/20 text-xs">
+                    <div class="flex items-center justify-between px-2">
+                        <span class="text-gray-500 dark:text-darkText font-semibold">Divergências no Picking:</span>
+                        <span id="perfil-total-picking" class="font-extrabold text-orange-600 dark:text-orange-400 text-sm">0</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 border-l border-borderGray/20">
+                        <span class="text-gray-500 dark:text-darkText font-semibold">Divergências no Packing:</span>
+                        <span id="perfil-total-packing" class="font-extrabold text-stone-700 dark:text-stone-300 text-sm">0</span>
+                    </div>
+                </div>
+
+                <!-- Resultados da Auditoria do Colaborador -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
+                            <i data-lucide="clipboard-check" class="w-4 h-4 text-primaryBtn dark:text-blue-400"></i> Resultados da Auditoria
+                        </h4>
+                        <span id="perfil-total-auditados-label" class="text-[11px] text-gray-500 dark:text-darkText">0 registros analisados</span>
+                    </div>
+
+                    <div id="perfil-lista-resultados" class="space-y-2.5">
+                        <!-- Preenchido dinamicamente -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Rodapé do Perfil -->
+            <div class="px-6 py-3.5 bg-gray-50 dark:bg-black/20 border-t border-borderGray/20 flex justify-end shrink-0">
+                <button onclick="fecharModalPerfilLdap()" class="px-5 py-1.5 bg-primaryBtn text-white text-xs font-bold rounded-lg hover:bg-blue-900 transition-colors">
+                    Fechar Perfil
                 </button>
             </div>
         </div>
@@ -998,6 +1104,7 @@
         const SHEET_ID_LDAPS = "1tqA2Eu_mXq-pthZhudO2u3bAoRltHe2zOxyInMQT0ls";
         const SHEET_ABA_LDAPS = "reps";
         const mapaNomeParaLdap = {};
+        const mapaLdapParaNome = {};
 
         function normalizarTexto(str) {
             return String(str || '')
@@ -1019,10 +1126,12 @@
                     if (!linhas[i].trim()) continue;
                     const cols = linhas[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
                     const ldap = (cols[0] || '').toLowerCase();
-                    const nome = normalizarTexto(cols[1]);
+                    const nomeOriginal = (cols[1] || '').trim();
+                    const nome = normalizarTexto(nomeOriginal);
 
                     if (ldap && nome) {
                         mapaNomeParaLdap[nome] = ldap;
+                        mapaLdapParaNome[ldap] = nomeOriginal;
                     }
                 }
 
@@ -1578,6 +1687,185 @@
             renderizarTop5Ofensores('packing', ofensoresPackingCache, 'geral');
         }
 
+        // --- PERFIL COMPLETO DO COLABORADOR (LDAP) ---
+        function escaparAttrHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        window.abrirPerfilLdap = function(ldapAlvo) {
+            if (!ldapAlvo || ldapAlvo === 'n/a') return;
+            const ldapNorm = String(ldapAlvo).trim().toLowerCase();
+
+            let totalPicking = 0;
+            let totalPacking = 0;
+            let totalRegistros = 0;
+            let qtdInconclusivo = 0;
+            let qtdPickingMassivo = 0;
+            let totalAuditados = 0;
+
+            const contagemResultados = {};
+            const contagemMeses = {};
+
+            tarefasCache.forEach(t => {
+                const status = (t.status || '').toLowerCase().trim();
+                const resultadoRaw = (t.resultado_auditoria || '').trim();
+                const resultadoLower = resultadoRaw.toLowerCase();
+                const isManual = isVazio(t.tote) && isVazio(t.meli) && isVazio(t.etd) && resultadoLower === 'cycle';
+                if (isManual) return;
+
+                const isInversaoTote = (resultadoLower === 'inversão de tote' || resultadoLower === 'inversao de tote');
+
+                const colabPick = extrairColaborador(t, 'picking');
+                const colabPack = extrairColaborador(t, 'packing');
+
+                const matchPick = colabPick && colabPick.toLowerCase() === ldapNorm;
+                const matchPack = colabPack && colabPack.toLowerCase() === ldapNorm;
+
+                if (!matchPick && !matchPack) return;
+
+                totalRegistros++;
+
+                if (matchPick && (t.status_fisico === 'Nao' || isInversaoTote)) {
+                    totalPicking++;
+                }
+
+                if (matchPack &&
+                    resultadoLower !== 'aguardando' &&
+                    resultadoLower !== 'sem divergência' &&
+                    resultadoLower !== 'sem divergencia' &&
+                    !status.includes('lost') &&
+                    !isInversaoTote &&
+                    (t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking)) {
+                    totalPacking++;
+                }
+
+                // Contagem de resultados da auditoria
+                let labelResultado = resultadoRaw || 'Aguardando';
+                if (resultadoLower === 'inconclusivo') {
+                    labelResultado = 'Inconclusivo';
+                    qtdInconclusivo++;
+                } else if (resultadoLower === 'picking massivo') {
+                    labelResultado = 'Picking Massivo';
+                    qtdPickingMassivo++;
+                } else if (resultadoLower === 'sem divergência' || resultadoLower === 'sem divergencia') {
+                    labelResultado = 'Sem divergência';
+                } else if (resultadoLower === 'aguardando' || labelResultado === '') {
+                    labelResultado = 'Aguardando auditoria';
+                }
+
+                if (labelResultado !== 'Aguardando auditoria') {
+                    totalAuditados++;
+                }
+
+                contagemResultados[labelResultado] = (contagemResultados[labelResultado] || 0) + 1;
+
+                // Contagem por mês/ano
+                const ms = extrairTimestampDoRegistro(t);
+                if (ms) {
+                    const d = new Date(ms);
+                    const chaveMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    const nomeMesRaw = d.toLocaleDateString('pt-BR', { month: 'long' });
+                    const nomeMesFormatado = `${nomeMesRaw.charAt(0).toUpperCase() + nomeMesRaw.slice(1)}/${d.getFullYear()}`;
+                    if (!contagemMeses[chaveMes]) {
+                        contagemMeses[chaveMes] = { nome: nomeMesFormatado, qtd: 0 };
+                    }
+                    contagemMeses[chaveMes].qtd++;
+                }
+            });
+
+            // Cálculos percentuais
+            const basePercentual = totalAuditados > 0 ? totalAuditados : totalRegistros;
+            const pctInconclusivo = basePercentual > 0 ? ((qtdInconclusivo / basePercentual) * 100).toFixed(1) : '0.0';
+            const pctMassivo = basePercentual > 0 ? ((qtdPickingMassivo / basePercentual) * 100).toFixed(1) : '0.0';
+
+            // Mês de maior ocorrência
+            const mesesOrdenados = Object.values(contagemMeses).sort((a, b) => b.qtd - a.qtd);
+            const mesPico = mesesOrdenados[0];
+
+            // Preenche cabeçalho
+            const nomeCompleto = mapaLdapParaNome[ldapNorm] || 'Colaborador Operacional';
+            const iniciais = ldapNorm.slice(0, 2).toUpperCase();
+
+            document.getElementById('perfil-ldap-avatar').innerText = iniciais;
+            document.getElementById('perfil-ldap-codigo').innerText = ldapNorm;
+            document.getElementById('perfil-ldap-nome').innerText = nomeCompleto;
+            document.getElementById('perfil-ldap-badge-total').innerText = `${totalRegistros} ${totalRegistros === 1 ? 'registro' : 'registros'}`;
+
+            // Preenche indicadores principais
+            document.getElementById('perfil-pct-inconclusivo').innerText = `${pctInconclusivo}%`;
+            document.getElementById('perfil-qtd-inconclusivo').innerText = `(${qtdInconclusivo} ${qtdInconclusivo === 1 ? 'caso' : 'casos'})`;
+
+            document.getElementById('perfil-pct-massivo').innerText = `${pctMassivo}%`;
+            document.getElementById('perfil-qtd-massivo').innerText = `(${qtdPickingMassivo} ${qtdPickingMassivo === 1 ? 'caso' : 'casos'})`;
+
+            if (mesPico && mesPico.qtd > 0) {
+                document.getElementById('perfil-mes-pico-nome').innerText = mesPico.nome;
+                document.getElementById('perfil-mes-pico-qtd').innerText = `${mesPico.qtd} ${mesPico.qtd === 1 ? 'ocorrência' : 'ocorrências'}`;
+            } else {
+                document.getElementById('perfil-mes-pico-nome').innerText = 'Não informado';
+                document.getElementById('perfil-mes-pico-qtd').innerText = '0 ocorrências';
+            }
+
+            document.getElementById('perfil-total-picking').innerText = totalPicking;
+            document.getElementById('perfil-total-packing').innerText = totalPacking;
+            document.getElementById('perfil-total-auditados-label').innerText = `${totalAuditados} auditados · ${totalRegistros} totais`;
+
+            // Preenche lista de resultados da auditoria
+            const listaResultadosEl = document.getElementById('perfil-lista-resultados');
+            listaResultadosEl.innerHTML = '';
+
+            const resultadosOrdenados = Object.entries(contagemResultados)
+                .map(([nome, qtd]) => ({ nome, qtd }))
+                .sort((a, b) => b.qtd - a.qtd);
+
+            if (resultadosOrdenados.length === 0) {
+                listaResultadosEl.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-4">Nenhum resultado de auditoria encontrado.</p>`;
+            } else {
+                const maxRes = resultadosOrdenados[0].qtd;
+                resultadosOrdenados.forEach(item => {
+                    const pctItem = totalRegistros > 0 ? ((item.qtd / totalRegistros) * 100).toFixed(1) : '0.0';
+                    const largura = maxRes > 0 ? ((item.qtd / maxRes) * 100).toFixed(0) : 0;
+
+                    let corBarra = 'bg-primaryBtn dark:bg-blue-500';
+                    const nomeLow = item.nome.toLowerCase();
+                    if (nomeLow === 'inconclusivo') corBarra = 'bg-amber-500';
+                    else if (nomeLow === 'picking massivo') corBarra = 'bg-orange-500';
+                    else if (nomeLow === 'sem divergência') corBarra = 'bg-green-500';
+                    else if (nomeLow.includes('inversão') || nomeLow.includes('divergente')) corBarra = 'bg-red-500';
+
+                    const div = document.createElement('div');
+                    div.className = 'p-3 rounded-xl bg-gray-50/80 dark:bg-black/20 border border-borderGray/15';
+                    div.innerHTML = `
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-xs font-bold text-gray-800 dark:text-gray-200">${item.nome}</span>
+                            <span class="text-xs font-bold text-gray-700 dark:text-gray-300">
+                                ${item.qtd} <span class="text-gray-400 font-normal">(${pctItem}%)</span>
+                            </span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 overflow-hidden">
+                            <div class="${corBarra} h-1.5 rounded-full transition-all duration-500" style="width: ${largura}%"></div>
+                        </div>
+                    `;
+                    listaResultadosEl.appendChild(div);
+                });
+            }
+
+            const modal = document.getElementById('modal-perfil-ldap');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            }
+        };
+
+        window.fecharModalPerfilLdap = function() {
+            const modal = document.getElementById('modal-perfil-ldap');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
         // --- CÁLCULO E RENDERIZAÇÃO DOS TOP 5 OFENSORES E MODAL COMPLETO ---
         function calcularRankingOfensores(tarefasLista) {
             const mapPick = {};
@@ -1641,14 +1929,18 @@
             top5.forEach((item, index) => {
                 const pct = totalCasos > 0 ? ((item.qtd / totalCasos) * 100).toFixed(1) : '0.0';
                 const largura = maxQtd > 0 ? ((item.qtd / maxQtd) * 100).toFixed(0) : 0;
+                const ldapSeguro = escaparAttrHtml(item.ldap);
 
                 const row = document.createElement('div');
-                row.className = 'p-3 rounded-lg bg-gray-50/70 dark:bg-black/20 border border-borderGray/15';
+                row.setAttribute('onclick', `abrirPerfilLdap('${ldapSeguro}')`);
+                row.title = 'Clique para ver o perfil e histórico de auditoria';
+                row.className = 'p-3 rounded-lg bg-gray-50/70 dark:bg-black/20 border border-borderGray/15 cursor-pointer hover:border-primaryBtn/60 hover:bg-blue-50/40 dark:hover:bg-white/5 transition-all group';
                 row.innerHTML = `
                     <div class="flex justify-between items-center mb-1.5">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-extrabold ${index === 0 ? corTextoDestaque : 'text-gray-500 dark:text-gray-400'} w-6">${index + 1}º</span>
-                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200">${item.ldap}</span>
+                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-primaryBtn dark:group-hover:text-blue-400 group-hover:underline transition-colors">${item.ldap}</span>
+                            <span class="text-[10px] font-semibold text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Ver perfil ↗</span>
                         </div>
                         <div class="text-xs font-bold text-gray-700 dark:text-gray-300">
                             ${item.qtd} <span class="text-gray-400 font-normal">casos (${pct}%)</span>
@@ -1679,14 +1971,14 @@
                 header.className = 'bg-orange-500 px-6 py-4 flex justify-between items-center text-white shrink-0';
                 titulo.innerText = `Todos os Ofensores - Picking${sufixoPeriodo}`;
                 subtitulo.innerText = escopo === 'diario'
-                    ? `Colaboradores com divergências no Picking em ${obterIntervaloPeriodoAtual().descricaoCompleta}`
-                    : 'Lista completa de colaboradores com divergências no Picking';
+                    ? `Colaboradores com divergências no Picking em ${obterIntervaloPeriodoAtual().descricaoCompleta} · Clique para abrir perfil`
+                    : 'Lista completa de colaboradores com divergências no Picking · Clique para abrir perfil';
             } else {
                 header.className = 'bg-stone-600 px-6 py-4 flex justify-between items-center text-white shrink-0';
                 titulo.innerText = `Todos os Ofensores - Packing${sufixoPeriodo}`;
                 subtitulo.innerText = escopo === 'diario'
-                    ? `Colaboradores com divergências no Packing em ${obterIntervaloPeriodoAtual().descricaoCompleta}`
-                    : 'Lista completa de colaboradores com divergências no Packing';
+                    ? `Colaboradores com divergências no Packing em ${obterIntervaloPeriodoAtual().descricaoCompleta} · Clique para abrir perfil`
+                    : 'Lista completa de colaboradores com divergências no Packing · Clique para abrir perfil';
             }
 
             renderizarListaModalOfensores();
@@ -1747,14 +2039,18 @@
                 const posOriginal = listaCompleta.findIndex(x => x.ldap === item.ldap) + 1;
                 const pct = totalCasosGeral > 0 ? ((item.qtd / totalCasosGeral) * 100).toFixed(1) : '0.0';
                 const largura = maxQtd > 0 ? ((item.qtd / maxQtd) * 100).toFixed(0) : 0;
+                const ldapSeguro = escaparAttrHtml(item.ldap);
 
                 const row = document.createElement('div');
-                row.className = 'p-3 rounded-xl bg-gray-50/70 dark:bg-black/20 border border-borderGray/15';
+                row.setAttribute('onclick', `abrirPerfilLdap('${ldapSeguro}')`);
+                row.title = 'Clique para ver o perfil e histórico de auditoria';
+                row.className = 'p-3 rounded-xl bg-gray-50/70 dark:bg-black/20 border border-borderGray/15 cursor-pointer hover:border-primaryBtn/60 hover:bg-blue-50/40 dark:hover:bg-white/5 transition-all group';
                 row.innerHTML = `
                     <div class="flex justify-between items-center mb-1.5">
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-extrabold text-gray-500 dark:text-gray-400 w-7">${posOriginal}º</span>
-                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200">${item.ldap}</span>
+                            <span class="text-sm font-bold text-gray-800 dark:text-gray-200 group-hover:text-primaryBtn dark:group-hover:text-blue-400 group-hover:underline">${item.ldap}</span>
+                            <span class="text-[10px] font-semibold text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Perfil ↗</span>
                         </div>
                         <div class="text-xs font-bold text-gray-700 dark:text-gray-300">
                             ${item.qtd} <span class="text-gray-400 font-normal">casos (${pct}%)</span>
@@ -2130,6 +2426,7 @@
             const msSolicitacao = extrairTimestampDoRegistro(t);
             const horaSolicitacao = formatarHoraSolicitacao(msSolicitacao);
             const ldapColaborador = obterColaboradorExibicao(t, etapa);
+            const ldapSeguro = escaparAttrHtml(ldapColaborador);
 
             let dataPrefixo = '';
             if (modoPeriodoSelecionado !== 'hoje' && msSolicitacao) {
@@ -2146,6 +2443,10 @@
                 badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
             }
 
+            const colaboradorHtml = ldapColaborador && ldapColaborador !== 'n/a'
+                ? `<button type="button" onclick="event.stopPropagation(); abrirPerfilLdap('${ldapSeguro}')" title="Ver perfil de ${ldapSeguro}" class="font-bold text-primaryBtn dark:text-blue-400 hover:underline cursor-pointer">${ldapColaborador}</button>`
+                : `<b>${ldapColaborador}</b>`;
+
             const card = document.createElement('div');
             card.className = 'bg-lightCard dark:bg-darkCard p-4 rounded-xl border border-borderGray/30 shadow-sm flex flex-col sm:flex-row justify-between sm:items-center gap-3';
             card.innerHTML = `
@@ -2154,7 +2455,7 @@
                     <div>
                         <p class="text-sm"><b>TOTE:</b> ${t.tote || '-'} | <b>MELI:</b> ${t.meli || '-'} | <b>MZ:</b> ${t.mz || '-'}</p>
                         <p class="text-xs text-gray-500 dark:text-darkText mt-0.5">
-                            Colaborador: <b>${ldapColaborador}</b> | ETD: ${t.etd || '--:--'} | Solicitação: <b>${dataPrefixo}${horaSolicitacao}</b>
+                            Colaborador: ${colaboradorHtml} | ETD: ${t.etd || '--:--'} | Solicitação: <b>${dataPrefixo}${horaSolicitacao}</b>
                         </p>
                     </div>
                 </div>
@@ -2458,6 +2759,11 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const modalPerfil = document.getElementById('modal-perfil-ldap');
+                if (modalPerfil && !modalPerfil.classList.contains('hidden')) {
+                    window.fecharModalPerfilLdap();
+                    return;
+                }
                 const modalAudit = document.getElementById('modal-auditoria-timer');
                 if (modalAudit && !modalAudit.classList.contains('hidden')) {
                     window.cancelarModalAuditoria();
