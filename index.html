@@ -749,6 +749,9 @@
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <h3 id="perfil-ldap-codigo" class="font-extrabold text-xl tracking-tight">--</h3>
+                            <span id="perfil-ldap-cargo-badge" class="hidden px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-500/30 border border-blue-300/30 text-blue-100">
+                                Cargo
+                            </span>
                             <span id="perfil-ldap-badge-total" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-white/20 text-white">
                                 0 ocorrências
                             </span>
@@ -763,6 +766,22 @@
 
             <!-- Conteúdo Rolável do Perfil -->
             <div class="p-6 overflow-y-auto flex-1 space-y-5">
+
+                <!-- Hierarquia / Gestão (Team Leader, Supervisor, Setor e Cargo) -->
+                <div id="perfil-bloco-hierarquia" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50/60 dark:bg-black/25 p-3.5 rounded-xl border border-blue-200/70 dark:border-blue-900/40 text-xs">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">Team Leader</span>
+                        <span id="perfil-team-leader" class="font-bold text-gray-800 dark:text-gray-200 mt-0.5 block">--</span>
+                    </div>
+                    <div class="sm:border-l sm:border-borderGray/20 sm:pl-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">Supervisor</span>
+                        <span id="perfil-supervisor" class="font-bold text-gray-800 dark:text-gray-200 mt-0.5 block">--</span>
+                    </div>
+                    <div class="sm:border-l sm:border-borderGray/20 sm:pl-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">Cargo / Área</span>
+                        <span id="perfil-cargo-area" class="font-bold text-gray-800 dark:text-gray-200 mt-0.5 block">--</span>
+                    </div>
+                </div>
                 
                 <!-- Cards de Indicadores Principais -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -1100,20 +1119,50 @@
         inicializarSeletorPeriodo();
 
         // =========================================================================
-        // CARREGAMENTO DE LDAPS DA PLANILHA GOOGLE SHEETS (ABA: reps)
+        // CARREGAMENTO DE LDAPS DA PLANILHA GOOGLE SHEETS (ABA: reps - COLUNAS A a H)
+        // Colunas:
+        // [0] A: usuario (LDAP rep)
+        // [1] B: nome (Nome rep)
+        // [2] C: team leader (Nome TL)
+        // [3] D: usuario team leader (LDAP TL)
+        // [4] E: supervisor (Nome Supervisor)
+        // [5] F: usuario supervisor (LDAP Supervisor)
+        // [6] G: area / operacao (ex: Outbound Braz)
+        // [7] H: cargo
         // =========================================================================
         const SHEET_ID_LDAPS = "1tqA2Eu_mXq-pthZhudO2u3bAoRltHe2zOxyInMQT0ls";
         const SHEET_ABA_LDAPS = "reps";
         const mapaNomeParaLdap = {};
         const mapaLdapParaNome = {};
+        const mapaPerfilCompletoLdap = {};
 
         function normalizarTexto(str) {
             return String(str || '')
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, ' ')
                 .replace(/\s+/g, ' ')
                 .trim()
                 .toLowerCase();
+        }
+
+        function buscarLdapPorNomeFlexivel(textoBruto) {
+            const norm = normalizarTexto(textoBruto);
+            if (!norm) return null;
+
+            // 1. Se o próprio texto já for um LDAP cadastrado na planilha
+            if (mapaPerfilCompletoLdap[norm]) return norm;
+
+            // 2. Busca exata pelo nome completo normalizado
+            if (mapaNomeParaLdap[norm]) return mapaNomeParaLdap[norm];
+
+            // 3. Busca flexível (ex: caso venha com turno/setor junto no Firebase)
+            for (const [nomePlanilha, ldap] of Object.entries(mapaNomeParaLdap)) {
+                if (nomePlanilha.length >= 8 && (norm.includes(nomePlanilha) || nomePlanilha.includes(norm))) {
+                    return ldap;
+                }
+            }
+            return null;
         }
 
         async function carregarPlanilhaLdaps() {
@@ -1121,20 +1170,47 @@
                 const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID_LDAPS}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_ABA_LDAPS)}`;
                 const resp = await fetch(url);
                 const csv = await resp.text();
+
+                if (csv.trim().startsWith('<!DOCTYPE html') || csv.includes('accounts.google.com')) {
+                    console.warn("A planilha de LDAPs parece estar privada. Libere como 'Qualquer pessoa com o link pode ver'.");
+                    return;
+                }
+
                 const linhas = csv.split(/\r?\n/);
 
                 for (let i = 1; i < linhas.length; i++) {
                     if (!linhas[i].trim()) continue;
                     const cols = linhas[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
-                    const ldap = (cols[0] || '').toLowerCase();
-                    const nomeOriginal = (cols[1] || '').trim();
-                    const nome = normalizarTexto(nomeOriginal);
 
-                    if (ldap && nome) {
-                        mapaNomeParaLdap[nome] = ldap;
-                        mapaLdapParaNome[ldap] = nomeOriginal;
+                    const ldapRep = (cols[0] || '').toLowerCase();
+                    const nomeRepOriginal = (cols[1] || '').trim();
+                    const nomeRepNorm = normalizarTexto(nomeRepOriginal);
+
+                    const nomeTL = (cols[2] || '').trim();
+                    const ldapTL = (cols[3] || '').toLowerCase();
+                    const nomeSup = (cols[4] || '').trim();
+                    const ldapSup = (cols[5] || '').toLowerCase();
+                    const areaOperacao = (cols[6] || '').trim();
+                    const cargo = (cols[7] || '').trim();
+
+                    if (ldapRep && ldapRep !== 'usuario') {
+                        if (nomeRepNorm) {
+                            mapaNomeParaLdap[nomeRepNorm] = ldapRep;
+                            mapaLdapParaNome[ldapRep] = nomeRepOriginal;
+                        }
+                        mapaPerfilCompletoLdap[ldapRep] = {
+                            nome: nomeRepOriginal || ldapRep,
+                            teamLeader: nomeTL,
+                            usuarioTeamLeader: ldapTL,
+                            supervisor: nomeSup,
+                            usuarioSupervisor: ldapSup,
+                            area: areaOperacao,
+                            cargo: cargo
+                        };
                     }
                 }
+
+                console.log(`Planilha reps carregada: ${Object.keys(mapaPerfilCompletoLdap).length} colaboradores mapeados.`);
 
                 if (tarefasCache.length > 0) {
                     atualizarNumerosGerais();
@@ -1270,8 +1346,7 @@
 
             for (const val of camposLdap) {
                 if (val && typeof val === 'string' && !isUsuarioAdm(val)) {
-                    const norm = normalizarTexto(val);
-                    return mapaNomeParaLdap[norm] || val.trim().toLowerCase();
+                    return buscarLdapPorNomeFlexivel(val) || val.trim().toLowerCase();
                 }
             }
 
@@ -1288,8 +1363,7 @@
 
                     const nomeObj = val.nome || val.NOME;
                     if (nomeObj && typeof nomeObj === 'string' && !isUsuarioAdm(nomeObj)) {
-                        const normObj = normalizarTexto(nomeObj);
-                        return mapaNomeParaLdap[normObj] || nomeObj.trim().toLowerCase();
+                        return buscarLdapPorNomeFlexivel(nomeObj) || nomeObj.trim().toLowerCase();
                     }
                     continue;
                 }
@@ -1299,10 +1373,8 @@
                 const texto = val.trim();
                 if (isUsuarioAdm(texto)) continue;
 
-                const nomeNormalizado = normalizarTexto(texto);
-                if (mapaNomeParaLdap[nomeNormalizado]) {
-                    return mapaNomeParaLdap[nomeNormalizado];
-                }
+                const ldapEncontrado = buscarLdapPorNomeFlexivel(texto);
+                if (ldapEncontrado) return ldapEncontrado;
 
                 const matchParenteses = texto.match(/\(([^)\s]+)\)/);
                 if (matchParenteses && !isUsuarioAdm(matchParenteses[1])) {
@@ -1316,10 +1388,8 @@
                         return possivelLdap.trim().toLowerCase();
                     }
                     for (const p of partes) {
-                        const pNorm = normalizarTexto(p);
-                        if (mapaNomeParaLdap[pNorm]) {
-                            return mapaNomeParaLdap[pNorm];
-                        }
+                        const ldapParte = buscarLdapPorNomeFlexivel(p);
+                        if (ldapParte) return ldapParte;
                     }
                 }
 
@@ -1779,14 +1849,49 @@
             const mesesOrdenados = Object.values(contagemMeses).sort((a, b) => b.qtd - a.qtd);
             const mesPico = mesesOrdenados[0];
 
-            // Preenche cabeçalho
-            const nomeCompleto = mapaLdapParaNome[ldapNorm] || 'Colaborador Operacional';
+            // Dados da Planilha (Colunas A a H)
+            const dadosPlanilha = mapaPerfilCompletoLdap[ldapNorm];
+            const nomeCompleto = dadosPlanilha?.nome || mapaLdapParaNome[ldapNorm] || 'Colaborador Operacional';
             const iniciais = ldapNorm.slice(0, 2).toUpperCase();
 
             document.getElementById('perfil-ldap-avatar').innerText = iniciais;
             document.getElementById('perfil-ldap-codigo').innerText = ldapNorm;
             document.getElementById('perfil-ldap-nome').innerText = nomeCompleto;
             document.getElementById('perfil-ldap-badge-total').innerText = `${totalRegistros} ${totalRegistros === 1 ? 'registro' : 'registros'}`;
+
+            // Badge de Cargo no Cabeçalho + Bloco de Hierarquia
+            const badgeCargoEl = document.getElementById('perfil-ldap-cargo-badge');
+            const blocoHierarquiaEl = document.getElementById('perfil-bloco-hierarquia');
+
+            if (dadosPlanilha) {
+                if (dadosPlanilha.cargo) {
+                    badgeCargoEl.innerText = dadosPlanilha.cargo;
+                    badgeCargoEl.classList.remove('hidden');
+                } else {
+                    badgeCargoEl.classList.add('hidden');
+                }
+
+                const tlTexto = dadosPlanilha.teamLeader
+                    ? `${dadosPlanilha.teamLeader}${dadosPlanilha.usuarioTeamLeader ? ` (${dadosPlanilha.usuarioTeamLeader})` : ''}`
+                    : (dadosPlanilha.usuarioTeamLeader || '--');
+
+                const supTexto = dadosPlanilha.supervisor
+                    ? `${dadosPlanilha.supervisor}${dadosPlanilha.usuarioSupervisor ? ` (${dadosPlanilha.usuarioSupervisor})` : ''}`
+                    : (dadosPlanilha.usuarioSupervisor || '--');
+
+                const cargoAreaTexto = [dadosPlanilha.cargo, dadosPlanilha.area].filter(Boolean).join(' · ') || '--';
+
+                document.getElementById('perfil-team-leader').innerText = tlTexto;
+                document.getElementById('perfil-supervisor').innerText = supTexto;
+                document.getElementById('perfil-cargo-area').innerText = cargoAreaTexto;
+
+                blocoHierarquiaEl.classList.remove('hidden');
+                blocoHierarquiaEl.classList.add('grid');
+            } else {
+                badgeCargoEl.classList.add('hidden');
+                blocoHierarquiaEl.classList.add('hidden');
+                blocoHierarquiaEl.classList.remove('grid');
+            }
 
             // Preenche indicadores principais
             document.getElementById('perfil-pct-inconclusivo').innerText = `${pctInconclusivo}%`;
