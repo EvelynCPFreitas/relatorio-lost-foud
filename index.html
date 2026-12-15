@@ -397,6 +397,52 @@
         <!-- ABA 2: MONITORAMENTO DIÁRIO -->
         <section id="tab-monitoramento-diario" class="page-section hidden space-y-6">
             
+            <!-- 0. PAINEL DE DESEMPENHO & SLA DE DESLOCAMENTO (BARRA SEGMENTADA ESTILO LINHA DO TEMPO) -->
+            <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 id="titulo-desempenho-sla" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (Hoje)
+                            </h3>
+                            <span id="badge-status-sla-atual" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                                <span id="dot-status-sla-atual" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                                <span id="texto-status-sla-atual">Sem pendências</span>
+                            </span>
+                        </div>
+                        <p id="subtitulo-desempenho-sla" class="text-xs text-gray-500 dark:text-darkText mt-1">
+                            Prazo base de 5 min + tempo de deslocamento entre andares (MZ0–MZ3), ruas, módulos, revista HV (+2m) e chamada RB (+6.5m)
+                        </p>
+                    </div>
+
+                    <!-- Legenda -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                        <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                            <span class="w-3 h-3 rounded-sm bg-gray-300 dark:bg-gray-600 inline-block"></span> Sem pendências (<strong id="legenda-min-cinza">0</strong>m)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                            <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> No prazo / Auditando (<strong id="legenda-min-laranja">0</strong>m)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                            <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Atrasado (<strong id="legenda-min-vermelho">0</strong>m)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Barra Horizontal Segmentada (Igual ao exemplo visual com blocos e minutos dentro) -->
+                <div id="barra-timeline-desempenho" class="w-full h-10 rounded-lg overflow-hidden flex bg-gray-200 dark:bg-black/30 border border-borderGray/20 shadow-inner">
+                    <div class="w-full h-full flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300">
+                        Calculando linha do tempo...
+                    </div>
+                </div>
+
+                <!-- Detalhamento do Deslocamento Ativo / Próximo Caso na Fila -->
+                <div id="detalhe-deslocamento-sla" class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500 dark:text-darkText">
+                    <span id="texto-trajeto-ativo">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
+                    <span id="texto-prazo-calculado" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
+                </div>
+            </div>
+
             <!-- 1. OFENSORES DE PICKING E PACKING DO PERÍODO (TOP 5 - UM ABAIXO DO OUTRO) -->
             <div class="grid grid-cols-1 gap-6">
 
@@ -881,7 +927,7 @@
         // =========================================================================
         // CONSTANTES DO TURNO T1 (06:20 às 15:50) E INTERVALO DE ALMOÇO (1 HORA)
         // =========================================================================
-        const DURACAO_ALMOCO_MS = 60 * 60 * 1000; // 1 hora em milissegundos
+        const DURACAO_ALMOCO_MS = 60 * 60 * 1000;
         const LABEL_SEM_LDAP = 'não identificado (sem ldap)';
 
         let tarefasCache = [];
@@ -893,7 +939,6 @@
         let chartTempoPackingInstance = null;
         let rankingAreasCache = [];
 
-        // Cache dos ofensores (Números Gerais e Monitoramento Diário)
         let ofensoresPickingCache = [];
         let ofensoresPackingCache = [];
         let ofensoresPickingDiarioCache = [];
@@ -901,8 +946,375 @@
         let modalOfensoresEtapaAtual = 'picking';
         let modalOfensoresEscopoAtual = 'geral';
 
-        // Estado do filtro de período (Hoje | Semana | Mês)
         let modoPeriodoSelecionado = 'hoje';
+
+        // =========================================================================
+        // PLANTA FÍSICA DO GALPÃO & CÁLCULO DE DESLOCAMENTO ENTRE ENDEREÇOS
+        // Exemplo: MZ-0-015-068-05-06
+        //   MZ-0 = Nível (0=Térreo, 1=1º andar, 2=2º andar, 3=3º andar)
+        //   015  = Rua
+        //   068-05-06 = Apartamento (068 = número do apto; módulos de ~20 em 20)
+        // Adendos:
+        //   - Escadas entre andares: +1.5 min por andar de diferença
+        //   - Ruas e Módulos: deslocamento horizontal entre ruas e troca de módulo
+        //   - HV (3º andar, ruas 26 a 30, aptos 61 a 79): +2.0 min (ID entrada + revista saída)
+        //   - RB (Robotics no 3º andar): +6.5 min (média entre 5 e 8 min de solicitação)
+        // =========================================================================
+        function parseEnderecoGalpao(t) {
+            const candidatos = [t.mz, t.endereco, t.localizacao, t.area, t.zona];
+            for (const val of candidatos) {
+                if (!val) continue;
+                const str = String(val).toUpperCase().trim();
+
+                // Padrão completo: MZ-0-015-068-05-06 ou MZ-1-019-006-03-10
+                const matchCompleto = str.match(/^MZ[-\s]?([0-3])[-\s](\d{1,3})[-\s](\d{1,3})/);
+                if (matchCompleto) {
+                    const nivel = parseInt(matchCompleto[1], 10);
+                    const rua = parseInt(matchCompleto[2], 10);
+                    const apto = parseInt(matchCompleto[3], 10);
+                    const isHV = (nivel === 3 && rua >= 26 && rua <= 30 && apto >= 61 && apto <= 79);
+                    return {
+                        nivel,
+                        rua,
+                        apto,
+                        modulo: Math.ceil(apto / 20),
+                        isHV,
+                        isRB: false,
+                        codigo: isHV ? `HV (R.${rua} Ap.${apto})` : `MZ-${nivel} R.${String(rua).padStart(3, '0')} Ap.${String(apto).padStart(3, '0')}`
+                    };
+                }
+
+                // Padrão parcial: MZ-2-030 ou MZ-1
+                const matchParcial = str.match(/MZ[-\s]?([0-3])(?:[-\s](\d{1,3}))?/);
+                if (matchParcial) {
+                    const nivel = parseInt(matchParcial[1], 10);
+                    const rua = matchParcial[2] ? parseInt(matchParcial[2], 10) : 15;
+                    const isHV = (nivel === 3 && rua >= 26 && rua <= 30);
+                    return {
+                        nivel,
+                        rua,
+                        apto: 30,
+                        modulo: 2,
+                        isHV,
+                        isRB: false,
+                        codigo: isHV ? `HV (R.${rua})` : `MZ-${nivel}${matchParcial[2] ? ' R.' + matchParcial[2] : ''}`
+                    };
+                }
+
+                if (str === 'HV' || str.startsWith('HV-') || str.startsWith('HV ') || /\bHV\b/.test(str)) {
+                    const matchRua = str.match(/HV[-\s]?(\d{1,3})/);
+                    const rua = matchRua ? parseInt(matchRua[1], 10) : 28;
+                    return { nivel: 3, rua, apto: 70, modulo: 4, isHV: true, isRB: false, codigo: `HV (R.${rua})` };
+                }
+
+                if (str === 'RB' || str.startsWith('RB-') || str.startsWith('RB ') || /\bRB\b/.test(str)) {
+                    return { nivel: 3, rua: 15, apto: 30, modulo: 2, isHV: false, isRB: true, codigo: 'RB (Robotics)' };
+                }
+            }
+            return null;
+        }
+
+        function calcularTempoDeslocamentoMinutos(origem, destino) {
+            if (!destino) return { extraMin: 0, detalhes: [] };
+
+            let extraMin = 0;
+            const detalhes = [];
+
+            if (origem) {
+                // 1. Escadas entre andares (1.5 min por lance de escada)
+                const diffAndares = Math.abs(destino.nivel - origem.nivel);
+                if (diffAndares > 0) {
+                    const tempoEscada = diffAndares * 1.5;
+                    extraMin += tempoEscada;
+                    detalhes.push(`Escadas (${diffAndares} ${diffAndares === 1 ? 'andar' : 'andares'}: +${tempoEscada.toFixed(1)}m)`);
+                }
+
+                // 2. Deslocamento horizontal entre ruas e módulos
+                if (!destino.isRB) {
+                    const diffRuas = Math.abs(destino.rua - origem.rua);
+                    const diffModulos = (diffAndares === 0 && diffRuas <= 1)
+                        ? Math.abs(destino.modulo - origem.modulo)
+                        : Math.max(destino.modulo - 1, 0);
+
+                    const tempoHorizontal = (diffRuas * 0.08) + (diffModulos * 0.4);
+                    if (tempoHorizontal >= 0.3) {
+                        extraMin += tempoHorizontal;
+                        detalhes.push(`Ruas/Módulos (+${tempoHorizontal.toFixed(1)}m)`);
+                    }
+                }
+            }
+
+            // 3. Adendo HV: identificação na entrada + revista na saída (~2 min)
+            if (destino.isHV) {
+                extraMin += 2.0;
+                detalhes.push('Revista/ID HV (+2.0m)');
+            }
+
+            // 4. Adendo RB (Robotics): solicitação e chegada do robô com operador autorizado (5 a 8 min -> 6.5 min)
+            if (destino.isRB) {
+                extraMin += 6.5;
+                detalhes.push('Chamada Robô RB (+6.5m)');
+            }
+
+            return {
+                extraMin: Number(extraMin.toFixed(1)),
+                detalhes
+            };
+        }
+
+        function calcularLinhaDoTempoDesempenho() {
+            const { inicioMs, fimMs, modo } = obterIntervaloPeriodoAtual();
+            const agoraMs = Date.now();
+            const limiteAtualMs = Math.min(agoraMs, fimMs);
+
+            // Se o período selecionado ainda não começou (ex: mês/semana futura)
+            if (limiteAtualMs <= inicioMs) {
+                return {
+                    segmentos: [],
+                    totais: { cinza: 0, laranja: 0, vermelho: 0 },
+                    estadoAtual: 'cinza',
+                    toleranciaAtualMin: 5.0,
+                    descricaoTrajeto: 'Período futuro selecionado.'
+                };
+            }
+
+            // Filtra tarefas válidas do período (exclui cycles manuais)
+            const tarefasPeriodo = tarefasCache.filter(t => {
+                if (!isRegistroNoPeriodo(t)) return false;
+                const res = (t.resultado_auditoria || '').trim().toLowerCase();
+                const manual = isVazio(t.tote) && isVazio(t.meli) && isVazio(t.etd) && res === 'cycle';
+                return !manual;
+            });
+
+            // Monta eventos de entrada e saída da fila de Picking
+            const itens = tarefasPeriodo.map(t => {
+                const entradaMs = extrairTimestampDoRegistro(t);
+                const status = (t.status || 'pendente').toLowerCase().trim();
+                const inicioAuditMs = parseTimestampMs(t.inicioAuditoriaPicking);
+                const fimAuditMs = extrairTimestampPorCampos(
+                    t,
+                    ['fimAuditoriaPicking', 'fim_auditoria_picking', 'dataAuditoriaPicking', 'data_auditoria', 'loginAuditoriaPicking', 'auditadoPickingPor', 'auditadoPor'],
+                    /audit.*pick|pick.*audit|auditado.*por/i
+                );
+
+                // Se já saiu da fila de picking, marca o momento de conclusão; senão segue até o fim do intervalo
+                const conclusaoMs = fimAuditMs || (status !== 'pendente' ? limiteAtualMs : null);
+                const endereco = parseEnderecoGalpao(t);
+
+                return {
+                    id: t.id,
+                    tote: t.tote || '-',
+                    status,
+                    entradaMs,
+                    inicioAuditMs,
+                    conclusaoMs,
+                    endereco
+                };
+            }).filter(i => i.entradaMs && i.entradaMs <= limiteAtualMs);
+
+            // Coleta todos os pontos de mudança de estado no tempo (ticks de 1 minuto para precisão fluida)
+            const passoMs = 60 * 1000; // 1 minuto
+            const blocosBrutos = [];
+
+            let ultimaZonaConcluida = null;
+            let ultimoMomentoConclusao = null;
+
+            // Ordena conclusões para saber de onde o auditor saiu antes de cada instante
+            const conclusoesOrdenadas = itens
+                .filter(i => i.conclusaoMs)
+                .sort((a, b) => a.conclusaoMs - b.conclusaoMs);
+
+            let estadoAtual = 'cinza';
+            let toleranciaAtualMin = 5.0;
+            let descricaoTrajeto = 'Fila limpa: nenhum registro aguardando auditoria no momento.';
+
+            for (let tCursor = inicioMs; tCursor < limiteAtualMs; tCursor += passoMs) {
+                const tFimBloco = Math.min(tCursor + passoMs, limiteAtualMs);
+                const duracaoMin = (tFimBloco - tCursor) / 60000;
+
+                // Atualiza última zona concluída até tCursor
+                for (const c of conclusoesOrdenadas) {
+                    if (c.conclusaoMs <= tCursor && c.endereco) {
+                        ultimaZonaConcluida = c.endereco;
+                        ultimoMomentoConclusao = c.conclusaoMs;
+                    }
+                }
+
+                // Verifica se há alguma auditoria ativa em andamento neste minuto (ou modal cronômetro aberto no browser)
+                const auditandoNoMomento = itens.some(i =>
+                    i.inicioAuditMs && i.inicioAuditMs <= tFimBloco && (!i.conclusaoMs || i.conclusaoMs > tCursor)
+                ) || (auditoriaAtiva.id && auditoriaAtiva.inicioMs && auditoriaAtiva.inicioMs <= tFimBloco && tFimBloco >= agoraMs - passoMs);
+
+                // Casos pendentes na fila neste minuto (ordenados por ordem de chegada)
+                const pendentesNoMomento = itens
+                    .filter(i => i.entradaMs <= tFimBloco && (!i.conclusaoMs || i.conclusaoMs > tCursor))
+                    .sort((a, b) => a.entradaMs - b.entradaMs);
+
+                let estadoMinuto = 'cinza';
+
+                if (pendentesNoMomento.length === 0 && !auditandoNoMomento) {
+                    estadoMinuto = 'cinza';
+                    if (tFimBloco === limiteAtualMs) {
+                        estadoAtual = 'cinza';
+                        toleranciaAtualMin = 5.0;
+                        descricaoTrajeto = 'Fila limpa: nenhum registro aguardando auditoria no momento.';
+                    }
+                } else {
+                    // Pega o caso mais antigo da fila para calcular SLA + deslocamento a partir do último concluído
+                    const casoMaisAntigo = pendentesNoMomento[0];
+                    const inicioContagemCasoMs = (ultimoMomentoConclusao && ultimoMomentoConclusao > casoMaisAntigo.entradaMs)
+                        ? ultimoMomentoConclusao
+                        : casoMaisAntigo.entradaMs;
+
+                    const desloc = calcularTempoDeslocamentoMinutos(ultimaZonaConcluida, casoMaisAntigo.endereco);
+                    const prazoLimiteMin = 5.0 + desloc.extraMin;
+                    const tempoEsperaMin = (tFimBloco - inicioContagemCasoMs) / 60000;
+
+                    if (tempoEsperaMin > prazoLimiteMin && !auditandoNoMomento) {
+                        estadoMinuto = 'vermelho';
+                    } else {
+                        estadoMinuto = 'laranja';
+                    }
+
+                    if (tFimBloco === limiteAtualMs) {
+                        estadoAtual = estadoMinuto;
+                        toleranciaAtualMin = prazoLimiteMin;
+                        const origemStr = ultimaZonaConcluida ? ultimaZonaConcluida.codigo : 'Base';
+                        const destinoStr = casoMaisAntigo.endereco ? casoMaisAntigo.endereco.codigo : 'Zona não informada';
+                        const extrasStr = desloc.detalhes.length > 0 ? ` [${desloc.detalhes.join(' · ')}]` : '';
+                        descricaoTrajeto = `Próximo: TOTE ${casoMaisAntigo.tote} (${origemStr} → ${destinoStr}${extrasStr}) · Espera: ${tempoEsperaMin.toFixed(1)}m`;
+                    }
+                }
+
+                // Agrupa minutos consecutivos do mesmo estado
+                const ultimoBloco = blocosBrutos[blocosBrutos.length - 1];
+                if (ultimoBloco && ultimoBloco.estado === estadoMinuto) {
+                    ultimoBloco.minutos += duracaoMin;
+                } else {
+                    blocosBrutos.push({ estado: estadoMinuto, minutos: duracaoMin });
+                }
+            }
+
+            // Arredonda minutos de cada bloco e filtra blocos < 1 min (exceto se for o único)
+            const totais = { cinza: 0, laranja: 0, vermelho: 0 };
+            const segmentos = [];
+
+            blocosBrutos.forEach(b => {
+                const minArredondado = Math.max(1, Math.round(b.minutos));
+                totais[b.estado] += minArredondado;
+                const anterior = segmentos[segmentos.length - 1];
+                if (anterior && anterior.estado === b.estado) {
+                    anterior.minutos += minArredondado;
+                } else {
+                    segmentos.push({ estado: b.estado, minutos: minArredondado });
+                }
+            });
+
+            // Para períodos longos (Semana/Mês), compacta nos 3 totais acumulados para manter leitura limpa
+            if (modo !== 'hoje') {
+                const segmentosConsolidados = [
+                    { estado: 'cinza', minutos: totais.cinza },
+                    { estado: 'laranja', minutos: totais.laranja },
+                    { estado: 'vermelho', minutos: totais.vermelho }
+                ].filter(s => s.minutos > 0);
+
+                return {
+                    segmentos: segmentosConsolidados,
+                    totais,
+                    estadoAtual,
+                    toleranciaAtualMin,
+                    descricaoTrajeto
+                };
+            }
+
+            return {
+                segmentos,
+                totais,
+                estadoAtual,
+                toleranciaAtualMin,
+                descricaoTrajeto
+            };
+        }
+
+        function renderizarPainelDesempenhoSLA() {
+            const barraEl = document.getElementById('barra-timeline-desempenho');
+            if (!barraEl) return;
+
+            const resultado = calcularLinhaDoTempoDesempenho();
+            const { segmentos, totais, estadoAtual, toleranciaAtualMin, descricaoTrajeto } = resultado;
+
+            // Atualiza legendas de totais
+            const elCinza = document.getElementById('legenda-min-cinza');
+            const elLaranja = document.getElementById('legenda-min-laranja');
+            const elVermelho = document.getElementById('legenda-min-vermelho');
+            if (elCinza) elCinza.innerText = totais.cinza;
+            if (elLaranja) elLaranja.innerText = totais.laranja;
+            if (elVermelho) elVermelho.innerText = totais.vermelho;
+
+            // Atualiza Badge de status em tempo real
+            const badgeEl = document.getElementById('badge-status-sla-atual');
+            const dotEl = document.getElementById('dot-status-sla-atual');
+            const textoStatusEl = document.getElementById('texto-status-sla-atual');
+
+            if (badgeEl && dotEl && textoStatusEl) {
+                if (estadoAtual === 'vermelho') {
+                    badgeEl.className = 'px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 flex items-center gap-1.5';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-red-600 animate-ping';
+                    textoStatusEl.innerText = 'Prazo Estourado (Atrasado)';
+                } else if (estadoAtual === 'laranja') {
+                    badgeEl.className = 'px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300 flex items-center gap-1.5';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-orange-500 animate-pulse';
+                    textoStatusEl.innerText = 'Em Atendimento / No Prazo';
+                } else {
+                    badgeEl.className = 'px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-gray-500';
+                    textoStatusEl.innerText = 'Sem Pendências';
+                }
+            }
+
+            // Atualiza textos de rodapé do trajeto
+            const trajetoEl = document.getElementById('texto-trajeto-ativo');
+            const prazoEl = document.getElementById('texto-prazo-calculado');
+            if (trajetoEl) trajetoEl.innerText = descricaoTrajeto;
+            if (prazoEl) prazoEl.innerText = `Tolerância atual: ${toleranciaAtualMin.toFixed(1)} min`;
+
+            // Renderiza blocos proporcionais na barra
+            const totalMinutos = segmentos.reduce((acc, s) => acc + s.minutos, 0);
+            if (totalMinutos === 0 || segmentos.length === 0) {
+                barraEl.innerHTML = `<div class="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-xs font-bold text-gray-800 dark:text-white">0</div>`;
+                return;
+            }
+
+            barraEl.innerHTML = '';
+            segmentos.forEach(seg => {
+                const pct = (seg.minutos / totalMinutos) * 100;
+                let bgClass = 'bg-gray-300 dark:bg-gray-600 text-gray-900 dark:text-white';
+                let labelEstado = 'Sem pendências';
+
+                if (seg.estado === 'laranja') {
+                    bgClass = 'bg-orange-400 dark:bg-orange-500 text-gray-950';
+                    labelEstado = 'No prazo / Auditando';
+                } else if (seg.estado === 'vermelho') {
+                    bgClass = 'bg-red-500 dark:bg-red-600 text-white';
+                    labelEstado = 'Atrasado (fora do prazo)';
+                }
+
+                const bloco = document.createElement('div');
+                bloco.style.width = `${pct}%`;
+                bloco.title = `${labelEstado}: ${seg.minutos} min (${pct.toFixed(1)}%)`;
+                bloco.className = `${bgClass} h-full flex items-center justify-center text-xs font-extrabold transition-all duration-500 border-r border-white/25 last:border-r-0 overflow-hidden px-1 select-none`;
+                bloco.innerText = pct >= 3.5 ? `${seg.minutos}` : '';
+                barraEl.appendChild(bloco);
+            });
+        }
+
+        // Atualiza o cronômetro do SLA a cada 30 segundos em tempo real
+        setInterval(() => {
+            const abaDiaria = document.getElementById('tab-monitoramento-diario');
+            if (abaDiaria && !abaDiaria.classList.contains('hidden')) {
+                renderizarPainelDesempenhoSLA();
+            }
+        }, 30000);
 
         // =========================================================================
         // CONTROLE DO FILTRO DE PERÍODO (HOJE / SEMANA / MÊS)
@@ -922,7 +1334,7 @@
             const selectSemana = document.getElementById('seletor-periodo-semana');
             if (!selectSemana) return;
 
-            const ultimoDiaMes = new Date(ano, mesIndex + 1, 0).getDate(); // 28, 29, 30 ou 31
+            const ultimoDiaMes = new Date(ano, mesIndex + 1, 0).getDate();
             const hoje = new Date();
 
             selectSemana.innerHTML = '';
@@ -1057,7 +1469,6 @@
                 };
             }
 
-            // Modo 'mes'
             const ultimoDiaMes = new Date(ano, mesIndex + 1, 0).getDate();
             const inicioMs = new Date(ano, mesIndex, 1, 0, 0, 0, 0).getTime();
             const fimMs = new Date(ano, mesIndex, ultimoDiaMes, 23, 59, 59, 999).getTime();
@@ -1075,6 +1486,7 @@
         function atualizarTitulosPeriodo() {
             const info = obterIntervaloPeriodoAtual();
 
+            const tituloDesempenho = document.getElementById('titulo-desempenho-sla');
             const tituloCard = document.getElementById('titulo-card-casos');
             const modalTitulo = document.getElementById('modal-titulo-casos');
             const modalSubtitulo = document.getElementById('modal-subtitulo-casos');
@@ -1088,6 +1500,7 @@
             const subtituloEtd = document.getElementById('subtitulo-grafico-etd-diario');
 
             if (info.modo === 'hoje') {
+                if (tituloDesempenho) tituloDesempenho.innerHTML = `<i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (Hoje)`;
                 if (tituloCard) tituloCard.innerText = 'Casos de Hoje';
                 if (modalTitulo) modalTitulo.innerText = 'Casos de Hoje';
                 if (modalSubtitulo) modalSubtitulo.innerText = 'Solicitações registradas a partir de 00:00 de hoje';
@@ -1100,6 +1513,7 @@
                 if (tituloEtd) tituloEtd.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (Hoje)`;
                 if (subtituloEtd) subtituloEtd.innerText = 'Total de tasks do ETD hoje (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)';
             } else {
+                if (tituloDesempenho) tituloDesempenho.innerHTML = `<i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (${info.tituloCurto})`;
                 if (tituloCard) tituloCard.innerText = `Casos — ${info.tituloCurto}`;
                 if (modalTitulo) modalTitulo.innerText = `Casos — ${info.tituloCurto}`;
                 if (modalSubtitulo) modalSubtitulo.innerText = `Solicitações registradas em ${info.descricaoCompleta}`;
@@ -2421,6 +2835,8 @@
                 return !manual;
             });
 
+            renderizarPainelDesempenhoSLA();
+
             const rankingPeriodo = calcularRankingOfensores(tarefasPeriodo);
             ofensoresPickingDiarioCache = rankingPeriodo.picking;
             ofensoresPackingDiarioCache = rankingPeriodo.packing;
@@ -2703,6 +3119,8 @@
                 intervalo: null
             };
 
+            renderizarPainelDesempenhoSLA();
+
             try {
                 const ref = doc(db, "tarefas", taskId);
                 if (etapa === 'picking') {
@@ -2734,9 +3152,12 @@
 
         window.cancelarModalAuditoria = function() {
             if (auditoriaAtiva.intervalo) clearInterval(auditoriaAtiva.intervalo);
+            auditoriaAtiva.id = null;
+            auditoriaAtiva.inicioMs = null;
             const modal = document.getElementById('modal-auditoria-timer');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+            renderizarPainelDesempenhoSLA();
         };
 
         window.finalizarAuditoriaCronometrada = async function() {
