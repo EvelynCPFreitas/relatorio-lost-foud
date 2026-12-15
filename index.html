@@ -400,45 +400,40 @@
             <!-- 0. PAINEL DE DESEMPENHO & SLA DE DESLOCAMENTO (BARRA SEGMENTADA ESTILO LINHA DO TEMPO) -->
             <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
-                    <div>
-                        <div class="flex items-center gap-2.5 flex-wrap">
-                            <h3 id="titulo-desempenho-sla" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                                <i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (Hoje)
-                            </h3>
-                            <span id="badge-status-sla-atual" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                                <span id="dot-status-sla-atual" class="w-2 h-2 rounded-full bg-gray-500"></span>
-                                <span id="texto-status-sla-atual">Sem pendências</span>
-                            </span>
-                        </div>
-                        <p id="subtitulo-desempenho-sla" class="text-xs text-gray-500 dark:text-darkText mt-1">
-                            Prazo base de 5 min + tempo de deslocamento entre andares (MZ0–MZ3), ruas, módulos, revista HV (+2m) e chamada RB (+6.5m)
-                        </p>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h3 id="titulo-desempenho-sla" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                            <i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (Hoje)
+                        </h3>
+                        <span id="badge-status-sla-atual" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                            <span id="dot-status-sla-atual" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                            <span id="texto-status-sla-atual">Sem pendências</span>
+                        </span>
                     </div>
 
                     <!-- Legenda -->
                     <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
                         <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-                            <span class="w-3 h-3 rounded-sm bg-gray-300 dark:bg-gray-600 inline-block"></span> Sem pendências (<strong id="legenda-min-cinza">0</strong>m)
+                            <span class="w-3 h-3 rounded-sm bg-gray-300 dark:bg-gray-600 inline-block"></span> Sem pendências (<strong id="legenda-tempo-cinza">0m</strong>)
                         </span>
                         <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-                            <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> No prazo / Auditando (<strong id="legenda-min-laranja">0</strong>m)
+                            <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> No prazo / Auditando (<strong id="legenda-tempo-laranja">0m</strong>)
                         </span>
                         <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-                            <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Atrasado (<strong id="legenda-min-vermelho">0</strong>m)
+                            <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Atrasado (<strong id="legenda-tempo-vermelho">0m</strong>)
                         </span>
                     </div>
                 </div>
 
-                <!-- Barra Horizontal Segmentada (Igual ao exemplo visual com blocos e minutos dentro) -->
+                <!-- Barra Horizontal Segmentada (Igual ao exemplo visual com blocos e tempos dentro) -->
                 <div id="barra-timeline-desempenho" class="w-full h-10 rounded-lg overflow-hidden flex bg-gray-200 dark:bg-black/30 border border-borderGray/20 shadow-inner">
                     <div class="w-full h-full flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300">
                         Calculando linha do tempo...
                     </div>
                 </div>
 
-                <!-- Detalhamento do Deslocamento Ativo / Próximo Caso na Fila -->
-                <div id="detalhe-deslocamento-sla" class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500 dark:text-darkText">
-                    <span id="texto-trajeto-ativo">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
+                <!-- Detalhamento da TOTE em Espera -->
+                <div id="detalhe-deslocamento-sla" class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-600 dark:text-darkText">
+                    <span id="texto-trajeto-ativo" class="font-medium">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
                     <span id="texto-prazo-calculado" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
                 </div>
             </div>
@@ -949,16 +944,20 @@
         let modoPeriodoSelecionado = 'hoje';
 
         // =========================================================================
+        // FORMATAÇÃO DE DURAÇÃO (MINUTOS E HORAS APÓS 60M)
+        // =========================================================================
+        function formatarDuracaoMinOuHoras(minutos) {
+            const totalMin = Math.round(minutos);
+            if (totalMin < 60) {
+                return `${totalMin}m`;
+            }
+            const horas = Math.floor(totalMin / 60);
+            const minsRestantes = totalMin % 60;
+            return minsRestantes > 0 ? `${horas}h ${String(minsRestantes).padStart(2, '0')}m` : `${horas}h`;
+        }
+
+        // =========================================================================
         // PLANTA FÍSICA DO GALPÃO & CÁLCULO DE DESLOCAMENTO ENTRE ENDEREÇOS
-        // Exemplo: MZ-0-015-068-05-06
-        //   MZ-0 = Nível (0=Térreo, 1=1º andar, 2=2º andar, 3=3º andar)
-        //   015  = Rua
-        //   068-05-06 = Apartamento (068 = número do apto; módulos de ~20 em 20)
-        // Adendos:
-        //   - Escadas entre andares: +1.5 min por andar de diferença
-        //   - Ruas e Módulos: deslocamento horizontal entre ruas e troca de módulo
-        //   - HV (3º andar, ruas 26 a 30, aptos 61 a 79): +2.0 min (ID entrada + revista saída)
-        //   - RB (Robotics no 3º andar): +6.5 min (média entre 5 e 8 min de solicitação)
         // =========================================================================
         function parseEnderecoGalpao(t) {
             const candidatos = [t.mz, t.endereco, t.localizacao, t.area, t.zona];
@@ -980,7 +979,7 @@
                         modulo: Math.ceil(apto / 20),
                         isHV,
                         isRB: false,
-                        codigo: isHV ? `HV (R.${rua} Ap.${apto})` : `MZ-${nivel} R.${String(rua).padStart(3, '0')} Ap.${String(apto).padStart(3, '0')}`
+                        zonaCurta: isHV ? 'HV' : `MZ-${nivel}`
                     };
                 }
 
@@ -997,36 +996,33 @@
                         modulo: 2,
                         isHV,
                         isRB: false,
-                        codigo: isHV ? `HV (R.${rua})` : `MZ-${nivel}${matchParcial[2] ? ' R.' + matchParcial[2] : ''}`
+                        zonaCurta: isHV ? 'HV' : `MZ-${nivel}`
                     };
                 }
 
                 if (str === 'HV' || str.startsWith('HV-') || str.startsWith('HV ') || /\bHV\b/.test(str)) {
                     const matchRua = str.match(/HV[-\s]?(\d{1,3})/);
                     const rua = matchRua ? parseInt(matchRua[1], 10) : 28;
-                    return { nivel: 3, rua, apto: 70, modulo: 4, isHV: true, isRB: false, codigo: `HV (R.${rua})` };
+                    return { nivel: 3, rua, apto: 70, modulo: 4, isHV: true, isRB: false, zonaCurta: 'HV' };
                 }
 
                 if (str === 'RB' || str.startsWith('RB-') || str.startsWith('RB ') || /\bRB\b/.test(str)) {
-                    return { nivel: 3, rua: 15, apto: 30, modulo: 2, isHV: false, isRB: true, codigo: 'RB (Robotics)' };
+                    return { nivel: 3, rua: 15, apto: 30, modulo: 2, isHV: false, isRB: true, zonaCurta: 'RB' };
                 }
             }
             return null;
         }
 
         function calcularTempoDeslocamentoMinutos(origem, destino) {
-            if (!destino) return { extraMin: 0, detalhes: [] };
+            if (!destino) return { extraMin: 0 };
 
             let extraMin = 0;
-            const detalhes = [];
 
             if (origem) {
                 // 1. Escadas entre andares (1.5 min por lance de escada)
                 const diffAndares = Math.abs(destino.nivel - origem.nivel);
                 if (diffAndares > 0) {
-                    const tempoEscada = diffAndares * 1.5;
-                    extraMin += tempoEscada;
-                    detalhes.push(`Escadas (${diffAndares} ${diffAndares === 1 ? 'andar' : 'andares'}: +${tempoEscada.toFixed(1)}m)`);
+                    extraMin += diffAndares * 1.5;
                 }
 
                 // 2. Deslocamento horizontal entre ruas e módulos
@@ -1039,7 +1035,6 @@
                     const tempoHorizontal = (diffRuas * 0.08) + (diffModulos * 0.4);
                     if (tempoHorizontal >= 0.3) {
                         extraMin += tempoHorizontal;
-                        detalhes.push(`Ruas/Módulos (+${tempoHorizontal.toFixed(1)}m)`);
                     }
                 }
             }
@@ -1047,18 +1042,15 @@
             // 3. Adendo HV: identificação na entrada + revista na saída (~2 min)
             if (destino.isHV) {
                 extraMin += 2.0;
-                detalhes.push('Revista/ID HV (+2.0m)');
             }
 
             // 4. Adendo RB (Robotics): solicitação e chegada do robô com operador autorizado (5 a 8 min -> 6.5 min)
             if (destino.isRB) {
                 extraMin += 6.5;
-                detalhes.push('Chamada Robô RB (+6.5m)');
             }
 
             return {
-                extraMin: Number(extraMin.toFixed(1)),
-                detalhes
+                extraMin: Number(extraMin.toFixed(1))
             };
         }
 
@@ -1067,7 +1059,6 @@
             const agoraMs = Date.now();
             const limiteAtualMs = Math.min(agoraMs, fimMs);
 
-            // Se o período selecionado ainda não começou (ex: mês/semana futura)
             if (limiteAtualMs <= inicioMs) {
                 return {
                     segmentos: [],
@@ -1078,7 +1069,6 @@
                 };
             }
 
-            // Filtra tarefas válidas do período (exclui cycles manuais)
             const tarefasPeriodo = tarefasCache.filter(t => {
                 if (!isRegistroNoPeriodo(t)) return false;
                 const res = (t.resultado_auditoria || '').trim().toLowerCase();
@@ -1086,7 +1076,6 @@
                 return !manual;
             });
 
-            // Monta eventos de entrada e saída da fila de Picking
             const itens = tarefasPeriodo.map(t => {
                 const entradaMs = extrairTimestampDoRegistro(t);
                 const status = (t.status || 'pendente').toLowerCase().trim();
@@ -1097,7 +1086,6 @@
                     /audit.*pick|pick.*audit|auditado.*por/i
                 );
 
-                // Se já saiu da fila de picking, marca o momento de conclusão; senão segue até o fim do intervalo
                 const conclusaoMs = fimAuditMs || (status !== 'pendente' ? limiteAtualMs : null);
                 const endereco = parseEnderecoGalpao(t);
 
@@ -1112,14 +1100,12 @@
                 };
             }).filter(i => i.entradaMs && i.entradaMs <= limiteAtualMs);
 
-            // Coleta todos os pontos de mudança de estado no tempo (ticks de 1 minuto para precisão fluida)
-            const passoMs = 60 * 1000; // 1 minuto
+            const passoMs = 60 * 1000;
             const blocosBrutos = [];
 
             let ultimaZonaConcluida = null;
             let ultimoMomentoConclusao = null;
 
-            // Ordena conclusões para saber de onde o auditor saiu antes de cada instante
             const conclusoesOrdenadas = itens
                 .filter(i => i.conclusaoMs)
                 .sort((a, b) => a.conclusaoMs - b.conclusaoMs);
@@ -1132,7 +1118,6 @@
                 const tFimBloco = Math.min(tCursor + passoMs, limiteAtualMs);
                 const duracaoMin = (tFimBloco - tCursor) / 60000;
 
-                // Atualiza última zona concluída até tCursor
                 for (const c of conclusoesOrdenadas) {
                     if (c.conclusaoMs <= tCursor && c.endereco) {
                         ultimaZonaConcluida = c.endereco;
@@ -1140,12 +1125,10 @@
                     }
                 }
 
-                // Verifica se há alguma auditoria ativa em andamento neste minuto (ou modal cronômetro aberto no browser)
                 const auditandoNoMomento = itens.some(i =>
                     i.inicioAuditMs && i.inicioAuditMs <= tFimBloco && (!i.conclusaoMs || i.conclusaoMs > tCursor)
                 ) || (auditoriaAtiva.id && auditoriaAtiva.inicioMs && auditoriaAtiva.inicioMs <= tFimBloco && tFimBloco >= agoraMs - passoMs);
 
-                // Casos pendentes na fila neste minuto (ordenados por ordem de chegada)
                 const pendentesNoMomento = itens
                     .filter(i => i.entradaMs <= tFimBloco && (!i.conclusaoMs || i.conclusaoMs > tCursor))
                     .sort((a, b) => a.entradaMs - b.entradaMs);
@@ -1160,7 +1143,6 @@
                         descricaoTrajeto = 'Fila limpa: nenhum registro aguardando auditoria no momento.';
                     }
                 } else {
-                    // Pega o caso mais antigo da fila para calcular SLA + deslocamento a partir do último concluído
                     const casoMaisAntigo = pendentesNoMomento[0];
                     const inicioContagemCasoMs = (ultimoMomentoConclusao && ultimoMomentoConclusao > casoMaisAntigo.entradaMs)
                         ? ultimoMomentoConclusao
@@ -1179,14 +1161,12 @@
                     if (tFimBloco === limiteAtualMs) {
                         estadoAtual = estadoMinuto;
                         toleranciaAtualMin = prazoLimiteMin;
-                        const origemStr = ultimaZonaConcluida ? ultimaZonaConcluida.codigo : 'Base';
-                        const destinoStr = casoMaisAntigo.endereco ? casoMaisAntigo.endereco.codigo : 'Zona não informada';
-                        const extrasStr = desloc.detalhes.length > 0 ? ` [${desloc.detalhes.join(' · ')}]` : '';
-                        descricaoTrajeto = `Próximo: TOTE ${casoMaisAntigo.tote} (${origemStr} → ${destinoStr}${extrasStr}) · Espera: ${tempoEsperaMin.toFixed(1)}m`;
+                        const zonaCurta = casoMaisAntigo.endereco ? casoMaisAntigo.endereco.zonaCurta : 'N/A';
+                        const esperaFormatada = formatarDuracaoMinOuHoras(tempoEsperaMin);
+                        descricaoTrajeto = `TOTE ${casoMaisAntigo.tote} (${zonaCurta}) · Espera: ${esperaFormatada}`;
                     }
                 }
 
-                // Agrupa minutos consecutivos do mesmo estado
                 const ultimoBloco = blocosBrutos[blocosBrutos.length - 1];
                 if (ultimoBloco && ultimoBloco.estado === estadoMinuto) {
                     ultimoBloco.minutos += duracaoMin;
@@ -1195,7 +1175,6 @@
                 }
             }
 
-            // Arredonda minutos de cada bloco e filtra blocos < 1 min (exceto se for o único)
             const totais = { cinza: 0, laranja: 0, vermelho: 0 };
             const segmentos = [];
 
@@ -1210,7 +1189,6 @@
                 }
             });
 
-            // Para períodos longos (Semana/Mês), compacta nos 3 totais acumulados para manter leitura limpa
             if (modo !== 'hoje') {
                 const segmentosConsolidados = [
                     { estado: 'cinza', minutos: totais.cinza },
@@ -1243,13 +1221,13 @@
             const resultado = calcularLinhaDoTempoDesempenho();
             const { segmentos, totais, estadoAtual, toleranciaAtualMin, descricaoTrajeto } = resultado;
 
-            // Atualiza legendas de totais
-            const elCinza = document.getElementById('legenda-min-cinza');
-            const elLaranja = document.getElementById('legenda-min-laranja');
-            const elVermelho = document.getElementById('legenda-min-vermelho');
-            if (elCinza) elCinza.innerText = totais.cinza;
-            if (elLaranja) elLaranja.innerText = totais.laranja;
-            if (elVermelho) elVermelho.innerText = totais.vermelho;
+            // Atualiza legendas de totais com formatação de minutos/horas
+            const elCinza = document.getElementById('legenda-tempo-cinza');
+            const elLaranja = document.getElementById('legenda-tempo-laranja');
+            const elVermelho = document.getElementById('legenda-tempo-vermelho');
+            if (elCinza) elCinza.innerText = formatarDuracaoMinOuHoras(totais.cinza);
+            if (elLaranja) elLaranja.innerText = formatarDuracaoMinOuHoras(totais.laranja);
+            if (elVermelho) elVermelho.innerText = formatarDuracaoMinOuHoras(totais.vermelho);
 
             // Atualiza Badge de status em tempo real
             const badgeEl = document.getElementById('badge-status-sla-atual');
@@ -1272,7 +1250,7 @@
                 }
             }
 
-            // Atualiza textos de rodapé do trajeto
+            // Atualiza textos de rodapé da TOTE em espera e tolerância
             const trajetoEl = document.getElementById('texto-trajeto-ativo');
             const prazoEl = document.getElementById('texto-prazo-calculado');
             if (trajetoEl) trajetoEl.innerText = descricaoTrajeto;
@@ -1281,13 +1259,14 @@
             // Renderiza blocos proporcionais na barra
             const totalMinutos = segmentos.reduce((acc, s) => acc + s.minutos, 0);
             if (totalMinutos === 0 || segmentos.length === 0) {
-                barraEl.innerHTML = `<div class="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-xs font-bold text-gray-800 dark:text-white">0</div>`;
+                barraEl.innerHTML = `<div class="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-xs font-bold text-gray-800 dark:text-white">0m</div>`;
                 return;
             }
 
             barraEl.innerHTML = '';
             segmentos.forEach(seg => {
                 const pct = (seg.minutos / totalMinutos) * 100;
+                const tempoLabel = formatarDuracaoMinOuHoras(seg.minutos);
                 let bgClass = 'bg-gray-300 dark:bg-gray-600 text-gray-900 dark:text-white';
                 let labelEstado = 'Sem pendências';
 
@@ -1301,9 +1280,9 @@
 
                 const bloco = document.createElement('div');
                 bloco.style.width = `${pct}%`;
-                bloco.title = `${labelEstado}: ${seg.minutos} min (${pct.toFixed(1)}%)`;
-                bloco.className = `${bgClass} h-full flex items-center justify-center text-xs font-extrabold transition-all duration-500 border-r border-white/25 last:border-r-0 overflow-hidden px-1 select-none`;
-                bloco.innerText = pct >= 3.5 ? `${seg.minutos}` : '';
+                bloco.title = `${labelEstado}: ${tempoLabel} (${pct.toFixed(1)}%)`;
+                bloco.className = `${bgClass} h-full flex items-center justify-center text-xs font-extrabold transition-all duration-500 border-r border-white/25 last:border-r-0 overflow-hidden px-1 select-none whitespace-nowrap`;
+                bloco.innerText = pct >= 4.0 ? tempoLabel : '';
                 barraEl.appendChild(bloco);
             });
         }
