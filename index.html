@@ -397,53 +397,7 @@
         <!-- ABA 2: MONITORAMENTO DIÁRIO -->
         <section id="tab-monitoramento-diario" class="page-section hidden space-y-6">
             
-            <!-- 1. CARD COMPACTO CLICÁVEL QUE EXPANDE MODAL (CASOS DO PERÍODO) -->
-            <div onclick="abrirModalCasosHoje()" class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl border border-borderGray/30 shadow-sm hover:shadow-md hover:border-primaryBtn/60 transition-all cursor-pointer group">
-                
-                <!-- Cabeçalho do Card Compacto -->
-                <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mb-5">
-                    <div class="flex flex-wrap items-center gap-3">
-                        <h2 id="titulo-card-casos" class="text-xl font-extrabold text-gray-900 dark:text-white">Casos de Hoje</h2>
-                        <span id="badge-contador-casos" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-primaryBtn dark:bg-blue-900/40 dark:text-blue-300">
-                            0 casos
-                        </span>
-                        <span class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-gray-400 group-hover:text-primaryBtn dark:group-hover:text-blue-400 transition-colors">
-                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Clique para expandir todos
-                        </span>
-                    </div>
-
-                    <!-- Filtros + Botão Baixar -->
-                    <div onclick="event.stopPropagation()" class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="busca-diaria" oninput="sincronizarFiltrosCasosHoje('card')" placeholder="Buscar ID, TOTE, MELI, LDAP..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
-                        
-                        <select id="filtro-status-diario" onchange="sincronizarFiltrosCasosHoje('card')" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
-                            <option value="">Todos os Status</option>
-                            <option value="pendente">Pendente</option>
-                            <option value="aguardando auditoria packing">Pendente Packing</option>
-                            <option value="auditado">Concluído</option>
-                        </select>
-
-                        <button onclick="baixarCasosHojeCSV()" class="px-3.5 py-2 bg-primaryBtn hover:bg-blue-900 text-white text-sm font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
-                            <i data-lucide="download" class="w-4 h-4"></i> Baixar
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Prévia Compacta (3 primeiros registros do período selecionado) -->
-                <div class="grid gap-3" id="lista-operacao-preview">
-                    <!-- Preenchido dinamicamente pelo Firebase -->
-                </div>
-
-                <!-- Rodapé indicativo de expansão -->
-                <div class="mt-4 pt-3 border-t border-borderGray/15 flex justify-between items-center text-xs text-gray-500 dark:text-darkText">
-                    <span id="texto-preview-casos">Exibindo prévia dos registros de hoje (a partir de 00:00)</span>
-                    <span class="font-bold text-primaryBtn dark:text-blue-400 flex items-center gap-1 group-hover:underline">
-                        Abrir lista completa <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                    </span>
-                </div>
-            </div>
-
-            <!-- 2. OFENSORES DE PICKING E PACKING DO PERÍODO (TOP 5 - UM ABAIXO DO OUTRO) -->
+            <!-- 1. OFENSORES DE PICKING E PACKING DO PERÍODO (TOP 5 - UM ABAIXO DO OUTRO) -->
             <div class="grid grid-cols-1 gap-6">
 
                 <!-- CARD: TOP 5 OFENSORES PICKING (PERÍODO) -->
@@ -490,7 +444,7 @@
 
             </div>
 
-            <!-- 3. COMPARATIVO DE REGISTROS ENTRE MZ0, MZ1, MZ2, MZ3, HV E RB DO PERÍODO (GRÁFICO DE BARRAS) -->
+            <!-- 2. COMPARATIVO DE REGISTROS ENTRE MZ0, MZ1, MZ2, MZ3, HV E RB DO PERÍODO (GRÁFICO DE BARRAS) -->
             <div class="bg-lightCard dark:bg-darkCard p-8 rounded-2xl shadow-sm border border-borderGray/20">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-borderGray/20">
                     <div>
@@ -513,6 +467,52 @@
 
                 <div class="relative h-64 w-full">
                     <canvas id="chart-zonas-diario"></canvas>
+                </div>
+            </div>
+
+            <!-- 3. CARD COMPACTO CLICÁVEL QUE EXPANDE MODAL (CASOS DO PERÍODO: DIA / SEMANA / MÊS) -->
+            <div onclick="abrirModalCasosHoje()" class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl border border-borderGray/30 shadow-sm hover:shadow-md hover:border-primaryBtn/60 transition-all cursor-pointer group">
+                
+                <!-- Cabeçalho do Card Compacto -->
+                <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mb-5">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h2 id="titulo-card-casos" class="text-xl font-extrabold text-gray-900 dark:text-white">Casos de Hoje</h2>
+                        <span id="badge-contador-casos" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-primaryBtn dark:bg-blue-900/40 dark:text-blue-300">
+                            0 casos
+                        </span>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-gray-400 group-hover:text-primaryBtn dark:group-hover:text-blue-400 transition-colors">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Clique para expandir todos
+                        </span>
+                    </div>
+
+                    <!-- Filtros + Botão Baixar -->
+                    <div onclick="event.stopPropagation()" class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="busca-diaria" oninput="sincronizarFiltrosCasosHoje('card')" placeholder="Buscar ID, TOTE, MELI, LDAP..." class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none focus:border-primaryBtn w-full sm:w-64">
+                        
+                        <select id="filtro-status-diario" onchange="sincronizarFiltrosCasosHoje('card')" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white dark:bg-black/20 dark:border-borderGray dark:text-white outline-none cursor-pointer">
+                            <option value="">Todos os Status</option>
+                            <option value="pendente">Pendente</option>
+                            <option value="aguardando auditoria packing">Pendente Packing</option>
+                            <option value="auditado">Concluído</option>
+                        </select>
+
+                        <button onclick="baixarCasosHojeCSV()" class="px-3.5 py-2 bg-primaryBtn hover:bg-blue-900 text-white text-sm font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i> Baixar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Prévia Compacta (3 primeiros registros do período selecionado) -->
+                <div class="grid gap-3" id="lista-operacao-preview">
+                    <!-- Preenchido dinamicamente pelo Firebase -->
+                </div>
+
+                <!-- Rodapé indicativo de expansão -->
+                <div class="mt-4 pt-3 border-t border-borderGray/15 flex justify-between items-center text-xs text-gray-500 dark:text-darkText">
+                    <span id="texto-preview-casos">Exibindo prévia dos registros de hoje (a partir de 00:00)</span>
+                    <span class="font-bold text-primaryBtn dark:text-blue-400 flex items-center gap-1 group-hover:underline">
+                        Abrir lista completa <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </span>
                 </div>
             </div>
 
@@ -1120,15 +1120,6 @@
 
         // =========================================================================
         // CARREGAMENTO DE LDAPS DA PLANILHA GOOGLE SHEETS (ABA: reps - COLUNAS A a H)
-        // Colunas:
-        // [0] A: usuario (LDAP rep)
-        // [1] B: nome (Nome rep)
-        // [2] C: team leader (Nome TL)
-        // [3] D: usuario team leader (LDAP TL)
-        // [4] E: supervisor (Nome Supervisor)
-        // [5] F: usuario supervisor (LDAP Supervisor)
-        // [6] G: area / operacao (ex: Outbound Braz)
-        // [7] H: cargo
         // =========================================================================
         const SHEET_ID_LDAPS = "1tqA2Eu_mXq-pthZhudO2u3bAoRltHe2zOxyInMQT0ls";
         const SHEET_ABA_LDAPS = "reps";
@@ -1150,13 +1141,9 @@
             const norm = normalizarTexto(textoBruto);
             if (!norm) return null;
 
-            // 1. Se o próprio texto já for um LDAP cadastrado na planilha
             if (mapaPerfilCompletoLdap[norm]) return norm;
-
-            // 2. Busca exata pelo nome completo normalizado
             if (mapaNomeParaLdap[norm]) return mapaNomeParaLdap[norm];
 
-            // 3. Busca flexível (ex: caso venha com turno/setor junto no Firebase)
             for (const [nomePlanilha, ldap] of Object.entries(mapaNomeParaLdap)) {
                 if (nomePlanilha.length >= 8 && (norm.includes(nomePlanilha) || nomePlanilha.includes(norm))) {
                     return ldap;
@@ -1209,8 +1196,6 @@
                         };
                     }
                 }
-
-                console.log(`Planilha reps carregada: ${Object.keys(mapaPerfilCompletoLdap).length} colaboradores mapeados.`);
 
                 if (tarefasCache.length > 0) {
                     atualizarNumerosGerais();
@@ -1296,7 +1281,6 @@
             return null;
         }
 
-        // Extrai especificamente o timestamp do campo "Registrado por (Login)" (ex: "KEITHI (07/12/2026 08:03)")
         function extrairTimestampSolicitacao(t) {
             const camposPrioritarios = [
                 'registradoPor', 'registrado_por', 'registradoPorLogin', 'registrado_por_login',
@@ -1806,7 +1790,6 @@
                     totalPacking++;
                 }
 
-                // Contagem de resultados da auditoria
                 let labelResultado = resultadoRaw || 'Aguardando';
                 if (resultadoLower === 'inconclusivo') {
                     labelResultado = 'Inconclusivo';
@@ -1826,7 +1809,6 @@
 
                 contagemResultados[labelResultado] = (contagemResultados[labelResultado] || 0) + 1;
 
-                // Contagem por mês/ano
                 const ms = extrairTimestampDoRegistro(t);
                 if (ms) {
                     const d = new Date(ms);
@@ -1840,16 +1822,13 @@
                 }
             });
 
-            // Cálculos percentuais
             const basePercentual = totalAuditados > 0 ? totalAuditados : totalRegistros;
             const pctInconclusivo = basePercentual > 0 ? ((qtdInconclusivo / basePercentual) * 100).toFixed(1) : '0.0';
             const pctMassivo = basePercentual > 0 ? ((qtdPickingMassivo / basePercentual) * 100).toFixed(1) : '0.0';
 
-            // Mês de maior ocorrência
             const mesesOrdenados = Object.values(contagemMeses).sort((a, b) => b.qtd - a.qtd);
             const mesPico = mesesOrdenados[0];
 
-            // Dados da Planilha (Colunas A a H)
             const dadosPlanilha = mapaPerfilCompletoLdap[ldapNorm];
             const nomeCompleto = dadosPlanilha?.nome || mapaLdapParaNome[ldapNorm] || 'Colaborador Operacional';
             const iniciais = ldapNorm.slice(0, 2).toUpperCase();
@@ -1859,7 +1838,6 @@
             document.getElementById('perfil-ldap-nome').innerText = nomeCompleto;
             document.getElementById('perfil-ldap-badge-total').innerText = `${totalRegistros} ${totalRegistros === 1 ? 'registro' : 'registros'}`;
 
-            // Badge de Cargo no Cabeçalho + Bloco de Hierarquia
             const badgeCargoEl = document.getElementById('perfil-ldap-cargo-badge');
             const blocoHierarquiaEl = document.getElementById('perfil-bloco-hierarquia');
 
@@ -1893,7 +1871,6 @@
                 blocoHierarquiaEl.classList.remove('grid');
             }
 
-            // Preenche indicadores principais
             document.getElementById('perfil-pct-inconclusivo').innerText = `${pctInconclusivo}%`;
             document.getElementById('perfil-qtd-inconclusivo').innerText = `(${qtdInconclusivo} ${qtdInconclusivo === 1 ? 'caso' : 'casos'})`;
 
@@ -1912,7 +1889,6 @@
             document.getElementById('perfil-total-packing').innerText = totalPacking;
             document.getElementById('perfil-total-auditados-label').innerText = `${totalAuditados} auditados · ${totalRegistros} totais`;
 
-            // Preenche lista de resultados da auditoria
             const listaResultadosEl = document.getElementById('perfil-lista-resultados');
             listaResultadosEl.innerHTML = '';
 
@@ -2445,7 +2421,6 @@
                 return !manual;
             });
 
-            // Atualiza Top 5 Ofensores Picking e Packing do período selecionado
             const rankingPeriodo = calcularRankingOfensores(tarefasPeriodo);
             ofensoresPickingDiarioCache = rankingPeriodo.picking;
             ofensoresPackingDiarioCache = rankingPeriodo.packing;
