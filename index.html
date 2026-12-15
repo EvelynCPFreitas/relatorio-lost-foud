@@ -397,45 +397,91 @@
         <!-- ABA 2: MONITORAMENTO DIÁRIO -->
         <section id="tab-monitoramento-diario" class="page-section hidden space-y-6">
             
-            <!-- 0. PAINEL DE DESEMPENHO & SLA DE DESLOCAMENTO (BARRA SEGMENTADA ESTILO LINHA DO TEMPO) -->
-            <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <h3 id="titulo-desempenho-sla" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                            <i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (Hoje)
-                        </h3>
-                        <span id="badge-status-sla-atual" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5">
-                            <span id="dot-status-sla-atual" class="w-2 h-2 rounded-full bg-gray-500"></span>
-                            <span id="texto-status-sla-atual">Sem pendências</span>
-                        </span>
+            <!-- 0. PAINÉIS DE DESEMPENHO & SLA DE ATENDIMENTO (PICKING E PACKING SEPARADOS) -->
+            <div class="grid grid-cols-1 gap-6">
+
+                <!-- PAINEL DESEMPENHO & SLA: PICKING -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20 border-l-4 border-l-orange-500">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 id="titulo-desempenho-sla-picking" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="activity" class="w-5 h-5 text-orange-500"></i> Desempenho & SLA - Picking (Hoje)
+                            </h3>
+                            <span id="badge-status-sla-picking" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                                <span id="dot-status-sla-picking" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                                <span id="texto-status-sla-picking">Sem pendências</span>
+                            </span>
+                        </div>
+
+                        <!-- Legenda Picking -->
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                            <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                                <span class="w-3 h-3 rounded-sm bg-gray-300 dark:bg-gray-600 inline-block"></span> Sem pendências (<strong id="legenda-tempo-cinza-picking">0m</strong>)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                                <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> No prazo / Auditando (<strong id="legenda-tempo-laranja-picking">0m</strong>)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                                <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Atrasado (<strong id="legenda-tempo-vermelho-picking">0m</strong>)
+                            </span>
+                        </div>
                     </div>
 
-                    <!-- Legenda -->
-                    <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
-                        <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-                            <span class="w-3 h-3 rounded-sm bg-gray-300 dark:bg-gray-600 inline-block"></span> Sem pendências (<strong id="legenda-tempo-cinza">0m</strong>)
-                        </span>
-                        <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-                            <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> No prazo / Auditando (<strong id="legenda-tempo-laranja">0m</strong>)
-                        </span>
-                        <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-                            <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Atrasado (<strong id="legenda-tempo-vermelho">0m</strong>)
-                        </span>
+                    <!-- Barra Horizontal Segmentada Picking -->
+                    <div id="barra-timeline-desempenho-picking" class="w-full h-10 rounded-lg overflow-hidden flex bg-gray-200 dark:bg-black/30 border border-borderGray/20 shadow-inner">
+                        <div class="w-full h-full flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300">
+                            Calculando linha do tempo...
+                        </div>
+                    </div>
+
+                    <!-- Detalhamento da TOTE e Usuário em Espera (Picking) -->
+                    <div class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-600 dark:text-darkText">
+                        <span id="texto-trajeto-ativo-picking" class="font-medium">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
+                        <span id="texto-prazo-calculado-picking" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
                     </div>
                 </div>
 
-                <!-- Barra Horizontal Segmentada (Igual ao exemplo visual com blocos e tempos dentro) -->
-                <div id="barra-timeline-desempenho" class="w-full h-10 rounded-lg overflow-hidden flex bg-gray-200 dark:bg-black/30 border border-borderGray/20 shadow-inner">
-                    <div class="w-full h-full flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300">
-                        Calculando linha do tempo...
+                <!-- PAINEL DESEMPENHO & SLA: PACKING -->
+                <div class="bg-lightCard dark:bg-darkCard p-6 rounded-2xl shadow-sm border border-borderGray/20 border-l-4 border-l-stone-500">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 id="titulo-desempenho-sla-packing" class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                                <i data-lucide="package-check" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Desempenho & SLA - Packing (Hoje)
+                            </h3>
+                            <span id="badge-status-sla-packing" class="px-2.5 py-0.5 text-xs font-extrabold rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                                <span id="dot-status-sla-packing" class="w-2 h-2 rounded-full bg-gray-500"></span>
+                                <span id="texto-status-sla-packing">Sem pendências</span>
+                            </span>
+                        </div>
+
+                        <!-- Legenda Packing -->
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                            <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                                <span class="w-3 h-3 rounded-sm bg-gray-300 dark:bg-gray-600 inline-block"></span> Sem pendências (<strong id="legenda-tempo-cinza-packing">0m</strong>)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                                <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> No prazo / Auditando (<strong id="legenda-tempo-laranja-packing">0m</strong>)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                                <span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Atrasado (<strong id="legenda-tempo-vermelho-packing">0m</strong>)
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Barra Horizontal Segmentada Packing -->
+                    <div id="barra-timeline-desempenho-packing" class="w-full h-10 rounded-lg overflow-hidden flex bg-gray-200 dark:bg-black/30 border border-borderGray/20 shadow-inner">
+                        <div class="w-full h-full flex items-center justify-center text-xs font-bold text-gray-600 dark:text-gray-300">
+                            Calculando linha do tempo...
+                        </div>
+                    </div>
+
+                    <!-- Detalhamento da TOTE e Usuário em Espera (Packing) -->
+                    <div class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-600 dark:text-darkText">
+                        <span id="texto-trajeto-ativo-packing" class="font-medium">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
+                        <span id="texto-prazo-calculado-packing" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
                     </div>
                 </div>
 
-                <!-- Detalhamento da TOTE em Espera -->
-                <div id="detalhe-deslocamento-sla" class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-600 dark:text-darkText">
-                    <span id="texto-trajeto-ativo" class="font-medium">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
-                    <span id="texto-prazo-calculado" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
-                </div>
             </div>
 
             <!-- 1. OFENSORES DE PICKING E PACKING DO PERÍODO (TOP 5 - UM ABAIXO DO OUTRO) -->
@@ -965,7 +1011,6 @@
                 if (!val) continue;
                 const str = String(val).toUpperCase().trim();
 
-                // Padrão completo: MZ-0-015-068-05-06 ou MZ-1-019-006-03-10
                 const matchCompleto = str.match(/^MZ[-\s]?([0-3])[-\s](\d{1,3})[-\s](\d{1,3})/);
                 if (matchCompleto) {
                     const nivel = parseInt(matchCompleto[1], 10);
@@ -983,7 +1028,6 @@
                     };
                 }
 
-                // Padrão parcial: MZ-2-030 ou MZ-1
                 const matchParcial = str.match(/MZ[-\s]?([0-3])(?:[-\s](\d{1,3}))?/);
                 if (matchParcial) {
                     const nivel = parseInt(matchParcial[1], 10);
@@ -1019,13 +1063,11 @@
             let extraMin = 0;
 
             if (origem) {
-                // 1. Escadas entre andares (1.5 min por lance de escada)
                 const diffAndares = Math.abs(destino.nivel - origem.nivel);
                 if (diffAndares > 0) {
                     extraMin += diffAndares * 1.5;
                 }
 
-                // 2. Deslocamento horizontal entre ruas e módulos
                 if (!destino.isRB) {
                     const diffRuas = Math.abs(destino.rua - origem.rua);
                     const diffModulos = (diffAndares === 0 && diffRuas <= 1)
@@ -1039,12 +1081,10 @@
                 }
             }
 
-            // 3. Adendo HV: identificação na entrada + revista na saída (~2 min)
             if (destino.isHV) {
                 extraMin += 2.0;
             }
 
-            // 4. Adendo RB (Robotics): solicitação e chegada do robô com operador autorizado (5 a 8 min -> 6.5 min)
             if (destino.isRB) {
                 extraMin += 6.5;
             }
@@ -1054,7 +1094,7 @@
             };
         }
 
-        function calcularLinhaDoTempoDesempenho() {
+        function calcularLinhaDoTempoDesempenhoPorEtapa(etapa) {
             const { inicioMs, fimMs, modo } = obterIntervaloPeriodoAtual();
             const agoraMs = Date.now();
             const limiteAtualMs = Math.min(agoraMs, fimMs);
@@ -1077,28 +1117,51 @@
             });
 
             const itens = tarefasPeriodo.map(t => {
-                const entradaMs = extrairTimestampDoRegistro(t);
                 const status = (t.status || 'pendente').toLowerCase().trim();
-                const inicioAuditMs = parseTimestampMs(t.inicioAuditoriaPicking);
-                const fimAuditMs = extrairTimestampPorCampos(
+                const msSolicitacao = extrairTimestampDoRegistro(t);
+                const msFimPicking = extrairTimestampPorCampos(
                     t,
                     ['fimAuditoriaPicking', 'fim_auditoria_picking', 'dataAuditoriaPicking', 'data_auditoria', 'loginAuditoriaPicking', 'auditadoPickingPor', 'auditadoPor'],
                     /audit.*pick|pick.*audit|auditado.*por/i
                 );
 
-                const conclusaoMs = fimAuditMs || (status !== 'pendente' ? limiteAtualMs : null);
-                const endereco = parseEnderecoGalpao(t);
+                let entradaMs = null;
+                let inicioAuditMs = null;
+                let conclusaoMs = null;
+
+                if (etapa === 'picking') {
+                    entradaMs = msSolicitacao;
+                    inicioAuditMs = parseTimestampMs(t.inicioAuditoriaPicking);
+                    conclusaoMs = msFimPicking || (status !== 'pendente' ? limiteAtualMs : null);
+                } else {
+                    const entraNaFilaPacking = status === 'aguardando auditoria packing' ||
+                        Boolean(t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking || t.inicioAuditoriaPacking || t.fimAuditoriaPacking);
+
+                    if (!entraNaFilaPacking) return null;
+
+                    entradaMs = msFimPicking || msSolicitacao;
+                    inicioAuditMs = parseTimestampMs(t.inicioAuditoriaPacking);
+                    const msFimPacking = extrairTimestampPorCampos(
+                        t,
+                        ['fimAuditoriaPacking', 'fim_auditoria_packing', 'dataAuditoriaPacking', 'data_auditoria_packing', 'loginAuditoriaPacking', 'auditadoPackingPor'],
+                        /audit.*pack|pack.*audit/i
+                    );
+                    conclusaoMs = msFimPacking || (status !== 'aguardando auditoria packing' ? limiteAtualMs : null);
+                }
+
+                if (!entradaMs || entradaMs > limiteAtualMs) return null;
 
                 return {
                     id: t.id,
                     tote: t.tote || '-',
+                    usuario: obterColaboradorExibicao(t, etapa),
                     status,
                     entradaMs,
                     inicioAuditMs,
                     conclusaoMs,
-                    endereco
+                    endereco: parseEnderecoGalpao(t)
                 };
-            }).filter(i => i.entradaMs && i.entradaMs <= limiteAtualMs);
+            }).filter(Boolean);
 
             const passoMs = 60 * 1000;
             const blocosBrutos = [];
@@ -1127,7 +1190,7 @@
 
                 const auditandoNoMomento = itens.some(i =>
                     i.inicioAuditMs && i.inicioAuditMs <= tFimBloco && (!i.conclusaoMs || i.conclusaoMs > tCursor)
-                ) || (auditoriaAtiva.id && auditoriaAtiva.inicioMs && auditoriaAtiva.inicioMs <= tFimBloco && tFimBloco >= agoraMs - passoMs);
+                ) || (auditoriaAtiva.id && auditoriaAtiva.etapa === etapa && auditoriaAtiva.inicioMs && auditoriaAtiva.inicioMs <= tFimBloco && tFimBloco >= agoraMs - passoMs);
 
                 const pendentesNoMomento = itens
                     .filter(i => i.entradaMs <= tFimBloco && (!i.conclusaoMs || i.conclusaoMs > tCursor))
@@ -1148,7 +1211,10 @@
                         ? ultimoMomentoConclusao
                         : casoMaisAntigo.entradaMs;
 
-                    const desloc = calcularTempoDeslocamentoMinutos(ultimaZonaConcluida, casoMaisAntigo.endereco);
+                    const desloc = etapa === 'picking'
+                        ? calcularTempoDeslocamentoMinutos(ultimaZonaConcluida, casoMaisAntigo.endereco)
+                        : { extraMin: 0 };
+
                     const prazoLimiteMin = 5.0 + desloc.extraMin;
                     const tempoEsperaMin = (tFimBloco - inicioContagemCasoMs) / 60000;
 
@@ -1163,7 +1229,8 @@
                         toleranciaAtualMin = prazoLimiteMin;
                         const zonaCurta = casoMaisAntigo.endereco ? casoMaisAntigo.endereco.zonaCurta : 'N/A';
                         const esperaFormatada = formatarDuracaoMinOuHoras(tempoEsperaMin);
-                        descricaoTrajeto = `TOTE ${casoMaisAntigo.tote} (${zonaCurta}) · Espera: ${esperaFormatada}`;
+                        const usuarioStr = casoMaisAntigo.usuario || 'n/a';
+                        descricaoTrajeto = `TOTE ${casoMaisAntigo.tote} (${zonaCurta}) · Usuário: ${usuarioStr} · Espera: ${esperaFormatada}`;
                     }
                 }
 
@@ -1214,25 +1281,23 @@
             };
         }
 
-        function renderizarPainelDesempenhoSLA() {
-            const barraEl = document.getElementById('barra-timeline-desempenho');
+        function renderizarPainelDesempenhoSLAPorEtapa(etapa) {
+            const barraEl = document.getElementById(`barra-timeline-desempenho-${etapa}`);
             if (!barraEl) return;
 
-            const resultado = calcularLinhaDoTempoDesempenho();
+            const resultado = calcularLinhaDoTempoDesempenhoPorEtapa(etapa);
             const { segmentos, totais, estadoAtual, toleranciaAtualMin, descricaoTrajeto } = resultado;
 
-            // Atualiza legendas de totais com formatação de minutos/horas
-            const elCinza = document.getElementById('legenda-tempo-cinza');
-            const elLaranja = document.getElementById('legenda-tempo-laranja');
-            const elVermelho = document.getElementById('legenda-tempo-vermelho');
+            const elCinza = document.getElementById(`legenda-tempo-cinza-${etapa}`);
+            const elLaranja = document.getElementById(`legenda-tempo-laranja-${etapa}`);
+            const elVermelho = document.getElementById(`legenda-tempo-vermelho-${etapa}`);
             if (elCinza) elCinza.innerText = formatarDuracaoMinOuHoras(totais.cinza);
             if (elLaranja) elLaranja.innerText = formatarDuracaoMinOuHoras(totais.laranja);
             if (elVermelho) elVermelho.innerText = formatarDuracaoMinOuHoras(totais.vermelho);
 
-            // Atualiza Badge de status em tempo real
-            const badgeEl = document.getElementById('badge-status-sla-atual');
-            const dotEl = document.getElementById('dot-status-sla-atual');
-            const textoStatusEl = document.getElementById('texto-status-sla-atual');
+            const badgeEl = document.getElementById(`badge-status-sla-${etapa}`);
+            const dotEl = document.getElementById(`dot-status-sla-${etapa}`);
+            const textoStatusEl = document.getElementById(`texto-status-sla-${etapa}`);
 
             if (badgeEl && dotEl && textoStatusEl) {
                 if (estadoAtual === 'vermelho') {
@@ -1250,13 +1315,11 @@
                 }
             }
 
-            // Atualiza textos de rodapé da TOTE em espera e tolerância
-            const trajetoEl = document.getElementById('texto-trajeto-ativo');
-            const prazoEl = document.getElementById('texto-prazo-calculado');
+            const trajetoEl = document.getElementById(`texto-trajeto-ativo-${etapa}`);
+            const prazoEl = document.getElementById(`texto-prazo-calculado-${etapa}`);
             if (trajetoEl) trajetoEl.innerText = descricaoTrajeto;
             if (prazoEl) prazoEl.innerText = `Tolerância atual: ${toleranciaAtualMin.toFixed(1)} min`;
 
-            // Renderiza blocos proporcionais na barra
             const totalMinutos = segmentos.reduce((acc, s) => acc + s.minutos, 0);
             if (totalMinutos === 0 || segmentos.length === 0) {
                 barraEl.innerHTML = `<div class="w-full h-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-xs font-bold text-gray-800 dark:text-white">0m</div>`;
@@ -1285,6 +1348,11 @@
                 bloco.innerText = pct >= 4.0 ? tempoLabel : '';
                 barraEl.appendChild(bloco);
             });
+        }
+
+        function renderizarPainelDesempenhoSLA() {
+            renderizarPainelDesempenhoSLAPorEtapa('picking');
+            renderizarPainelDesempenhoSLAPorEtapa('packing');
         }
 
         // Atualiza o cronômetro do SLA a cada 30 segundos em tempo real
@@ -1465,7 +1533,8 @@
         function atualizarTitulosPeriodo() {
             const info = obterIntervaloPeriodoAtual();
 
-            const tituloDesempenho = document.getElementById('titulo-desempenho-sla');
+            const tituloDesempenhoPick = document.getElementById('titulo-desempenho-sla-picking');
+            const tituloDesempenhoPack = document.getElementById('titulo-desempenho-sla-packing');
             const tituloCard = document.getElementById('titulo-card-casos');
             const modalTitulo = document.getElementById('modal-titulo-casos');
             const modalSubtitulo = document.getElementById('modal-subtitulo-casos');
@@ -1479,7 +1548,8 @@
             const subtituloEtd = document.getElementById('subtitulo-grafico-etd-diario');
 
             if (info.modo === 'hoje') {
-                if (tituloDesempenho) tituloDesempenho.innerHTML = `<i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (Hoje)`;
+                if (tituloDesempenhoPick) tituloDesempenhoPick.innerHTML = `<i data-lucide="activity" class="w-5 h-5 text-orange-500"></i> Desempenho & SLA - Picking (Hoje)`;
+                if (tituloDesempenhoPack) tituloDesempenhoPack.innerHTML = `<i data-lucide="package-check" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Desempenho & SLA - Packing (Hoje)`;
                 if (tituloCard) tituloCard.innerText = 'Casos de Hoje';
                 if (modalTitulo) modalTitulo.innerText = 'Casos de Hoje';
                 if (modalSubtitulo) modalSubtitulo.innerText = 'Solicitações registradas a partir de 00:00 de hoje';
@@ -1492,7 +1562,8 @@
                 if (tituloEtd) tituloEtd.innerHTML = `<i data-lucide="clock" class="w-5 h-5 text-cyan-500"></i> Distribuição por ETD & Horário de Pico (Hoje)`;
                 if (subtituloEtd) subtituloEtd.innerText = 'Total de tasks do ETD hoje (eixo esquerdo) vs. Hora do dia em que ocorreu o maior pico de envio (eixo direito)';
             } else {
-                if (tituloDesempenho) tituloDesempenho.innerHTML = `<i data-lucide="activity" class="w-5 h-5 text-primaryBtn dark:text-blue-400"></i> Desempenho & SLA de Atendimento (${info.tituloCurto})`;
+                if (tituloDesempenhoPick) tituloDesempenhoPick.innerHTML = `<i data-lucide="activity" class="w-5 h-5 text-orange-500"></i> Desempenho & SLA - Picking (${info.tituloCurto})`;
+                if (tituloDesempenhoPack) tituloDesempenhoPack.innerHTML = `<i data-lucide="package-check" class="w-5 h-5 text-stone-600 dark:text-stone-400"></i> Desempenho & SLA - Packing (${info.tituloCurto})`;
                 if (tituloCard) tituloCard.innerText = `Casos — ${info.tituloCurto}`;
                 if (modalTitulo) modalTitulo.innerText = `Casos — ${info.tituloCurto}`;
                 if (modalSubtitulo) modalSubtitulo.innerText = `Solicitações registradas em ${info.descricaoCompleta}`;
