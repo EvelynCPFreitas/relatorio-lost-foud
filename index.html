@@ -1007,8 +1007,8 @@
         // - Packing: mesmo usuário que faz a solicitação (Registrado por) ou audita o packing
         // - Picking: Login Auditoria Picking conforme divisão do dia:
         //     1) Se 1 único Login Auditoria Picking auditou em > 2 MZs -> ele cobre todos
-        //     2) Se dividido em 2 pessoas (MZ0+MZ1 vs MZ2+MZ3) -> cada um cobre sua dupla
-        //     3) Se 1 por MZ -> quem já auditou aquele MZ no dia
+        //     2) Se dividido por MZ ou par de MZs (MZ0+MZ1 vs MZ2+MZ3) com exclusividade -> cada um cobre sua zona
+        //     3) Se 2+ usuários no dia fora do padrão de divisão por MZ -> quem mais fez auditoria em picking no dia
         // =========================================================================
         function extrairSolicitantePacking(t) {
             const campos = [
@@ -1037,14 +1037,19 @@
             const direto = extrairLoginAuditor(tarefaAlvo, 'picking');
             if (direto) return direto;
 
-            // 2. Analisa o padrão de auditorias de picking realizadas naquele dia
+            // 2. Mapeia auditorias concluídas em Picking no dia por auditor e por MZ
             const mzsPorAuditor = {};
+            const totalPorAuditor = {};
             const auditoresPorMz = {};
 
             tarefasDoDia.forEach(t => {
                 const auditor = extrairLoginAuditor(t, 'picking');
+                if (!auditor) return;
+
+                totalPorAuditor[auditor] = (totalPorAuditor[auditor] || 0) + 1;
+
                 const zona = extrairZonaMZ(t);
-                if (!auditor || !zona) return;
+                if (!zona) return;
 
                 if (!mzsPorAuditor[auditor]) mzsPorAuditor[auditor] = new Set();
                 mzsPorAuditor[auditor].add(zona);
@@ -1053,48 +1058,60 @@
                 auditoresPorMz[zona][auditor] = (auditoresPorMz[zona][auditor] || 0) + 1;
             });
 
-            const auditoresAtivos = Object.keys(mzsPorAuditor);
+            const auditoresAtivos = Object.keys(totalPorAuditor);
             if (auditoresAtivos.length === 0) return 'Aguardando auditor';
+
+            // Auditor com maior volume de auditorias em Picking no dia (fallback geral)
+            const auditorMaisAtivoDoDia = auditoresAtivos.sort((a, b) => totalPorAuditor[b] - totalPorAuditor[a])[0];
 
             // Regra A: Se somente 1 Login Auditoria Picking já fez auditoria em mais de 2 MZs, ele está olhando todos
             if (auditoresAtivos.length === 1) {
                 const unicoAuditor = auditoresAtivos[0];
-                if (mzsPorAuditor[unicoAuditor].size > 2) {
+                if ((mzsPorAuditor[unicoAuditor]?.size || 0) > 2) {
                     return unicoAuditor;
                 }
+                return unicoAuditor;
             }
 
             const zonaAlvo = extrairZonaMZ(tarefaAlvo);
             if (!zonaAlvo) {
-                // Sem zona específica: retorna o auditor mais ativo do dia
-                return auditoresAtivos.sort((a, b) => mzsPorAuditor[b].size - mzsPorAuditor[a].size)[0];
+                return auditorMaisAtivoDoDia;
             }
 
-            // Regra B: Auditor específico daquele MZ (ex: MZ0 -> quem já auditou MZ0)
-            if (auditoresPorMz[zonaAlvo]) {
-                const rankingMz = Object.entries(auditoresPorMz[zonaAlvo]).sort((a, b) => b[1] - a[1]);
-                if (rankingMz.length > 0) return rankingMz[0][0];
-            }
+            // Verifica se existe divisão clara por MZ / dupla de MZs no dia:
+            // Considera padrão de divisão quando os auditores NÃO estão atuando sobrepostos nas mesmas zonas
+            const mzsCompartilhados = Object.values(auditoresPorMz).filter(mapa => Object.keys(mapa).length > 1).length;
+            const seguePadraoDivisaoMz = mzsCompartilhados === 0;
 
-            // Regra C: Divisão em duplas de MZ (MZ0+MZ1 para 1 usuário e MZ2+MZ3 para outro)
-            const parMz = (zonaAlvo === 'MZ0' || zonaAlvo === 'MZ1')
-                ? ['MZ0', 'MZ1']
-                : (zonaAlvo === 'MZ2' || zonaAlvo === 'MZ3')
-                    ? ['MZ2', 'MZ3']
-                    : ['MZ3', 'HV', 'RB'];
+            if (seguePadraoDivisaoMz) {
+                // Regra B: 1 auditor exclusivo naquele MZ (ex: MZ0 -> quem já auditou MZ0)
+                if (auditoresPorMz[zonaAlvo]) {
+                    const auditoresNaZona = Object.keys(auditoresPorMz[zonaAlvo]);
+                    if (auditoresNaZona.length === 1) {
+                        return auditoresNaZona[0];
+                    }
+                }
 
-            for (const mzIrmao of parMz) {
-                if (auditoresPorMz[mzIrmao]) {
-                    const rankingPar = Object.entries(auditoresPorMz[mzIrmao]).sort((a, b) => b[1] - a[1]);
-                    if (rankingPar.length > 0) return rankingPar[0][0];
+                // Regra C: Divisão em duplas de MZ (MZ0+MZ1 para 1 usuário e MZ2+MZ3 para outro)
+                const parMz = (zonaAlvo === 'MZ0' || zonaAlvo === 'MZ1')
+                    ? ['MZ0', 'MZ1']
+                    : (zonaAlvo === 'MZ2' || zonaAlvo === 'MZ3')
+                        ? ['MZ2', 'MZ3']
+                        : ['MZ3', 'HV', 'RB'];
+
+                for (const mzIrmao of parMz) {
+                    if (auditoresPorMz[mzIrmao]) {
+                        const auditoresNoPar = Object.keys(auditoresPorMz[mzIrmao]);
+                        if (auditoresNoPar.length === 1) {
+                            return auditoresNoPar[0];
+                        }
+                    }
                 }
             }
 
-            // Fallback: se algum auditor cobriu > 2 MZs mesmo com apoio pontual, retorna ele
-            const cobrindoTudo = auditoresAtivos.find(a => mzsPorAuditor[a].size > 2);
-            if (cobrindoTudo) return cobrindoTudo;
-
-            return auditoresAtivos[0];
+            // Regra D: Se há 2+ usuários no dia e não está no padrão de divisão por MZ (ou o MZ ainda não foi auditado),
+            // retorna o usuário que mais fez auditorias em Picking no dia
+            return auditorMaisAtivoDoDia;
         }
 
         // =========================================================================
