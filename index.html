@@ -434,7 +434,7 @@
                         </div>
                     </div>
 
-                    <!-- Detalhamento da TOTE e Usuário em Espera (Picking) -->
+                    <!-- Detalhamento da TOTE e Auditor Responsável (Picking) -->
                     <div class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-600 dark:text-darkText">
                         <span id="texto-trajeto-ativo-picking" class="font-medium">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
                         <span id="texto-prazo-calculado-picking" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
@@ -475,7 +475,7 @@
                         </div>
                     </div>
 
-                    <!-- Detalhamento da TOTE e Usuário em Espera (Packing) -->
+                    <!-- Detalhamento da TOTE e Solicitante/Auditor (Packing) -->
                     <div class="mt-3 pt-3 border-t border-borderGray/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-600 dark:text-darkText">
                         <span id="texto-trajeto-ativo-packing" class="font-medium">Fila limpa: nenhum registro aguardando auditoria no momento.</span>
                         <span id="texto-prazo-calculado-packing" class="font-bold text-gray-700 dark:text-gray-300">Tolerância atual: 5.0 min</span>
@@ -1003,6 +1003,101 @@
         }
 
         // =========================================================================
+        // IDENTIFICAÇÃO DOS AUDITORES / SOLICITANTES PARA OS PAINÉIS DE SLA
+        // - Packing: mesmo usuário que faz a solicitação (Registrado por) ou audita o packing
+        // - Picking: Login Auditoria Picking conforme divisão do dia:
+        //     1) Se 1 único Login Auditoria Picking auditou em > 2 MZs -> ele cobre todos
+        //     2) Se dividido em 2 pessoas (MZ0+MZ1 vs MZ2+MZ3) -> cada um cobre sua dupla
+        //     3) Se 1 por MZ -> quem já auditou aquele MZ no dia
+        // =========================================================================
+        function extrairSolicitantePacking(t) {
+            const campos = [
+                t.registradoPor, t.registrado_por, t.registradoPorLogin, t.registrado_por_login,
+                t.criadoPor, t.loginAuditoriaPacking, t.login_auditoria_packing, t.auditadoPackingPor
+            ];
+            for (const val of campos) {
+                if (typeof val !== 'string') continue;
+                const login = limparLoginTexto(val);
+                if (login && login !== 'n/a' && login !== '-') return login;
+            }
+            for (const key of Object.keys(t)) {
+                if (/registrad|criad|audit.*pack|pack.*login/i.test(key) && !/data|hora|timestamp|tempo/i.test(key)) {
+                    const val = t[key];
+                    if (typeof val === 'string') {
+                        const login = limparLoginTexto(val);
+                        if (login && login !== 'n/a' && login !== '-') return login;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function resolverAuditorPickingResponsavel(tarefasDoDia, tarefaAlvo) {
+            // 1. Se a própria tarefa já possui Login Auditoria Picking definido
+            const direto = extrairLoginAuditor(tarefaAlvo, 'picking');
+            if (direto) return direto;
+
+            // 2. Analisa o padrão de auditorias de picking realizadas naquele dia
+            const mzsPorAuditor = {};
+            const auditoresPorMz = {};
+
+            tarefasDoDia.forEach(t => {
+                const auditor = extrairLoginAuditor(t, 'picking');
+                const zona = extrairZonaMZ(t);
+                if (!auditor || !zona) return;
+
+                if (!mzsPorAuditor[auditor]) mzsPorAuditor[auditor] = new Set();
+                mzsPorAuditor[auditor].add(zona);
+
+                if (!auditoresPorMz[zona]) auditoresPorMz[zona] = {};
+                auditoresPorMz[zona][auditor] = (auditoresPorMz[zona][auditor] || 0) + 1;
+            });
+
+            const auditoresAtivos = Object.keys(mzsPorAuditor);
+            if (auditoresAtivos.length === 0) return 'Aguardando auditor';
+
+            // Regra A: Se somente 1 Login Auditoria Picking já fez auditoria em mais de 2 MZs, ele está olhando todos
+            if (auditoresAtivos.length === 1) {
+                const unicoAuditor = auditoresAtivos[0];
+                if (mzsPorAuditor[unicoAuditor].size > 2) {
+                    return unicoAuditor;
+                }
+            }
+
+            const zonaAlvo = extrairZonaMZ(tarefaAlvo);
+            if (!zonaAlvo) {
+                // Sem zona específica: retorna o auditor mais ativo do dia
+                return auditoresAtivos.sort((a, b) => mzsPorAuditor[b].size - mzsPorAuditor[a].size)[0];
+            }
+
+            // Regra B: Auditor específico daquele MZ (ex: MZ0 -> quem já auditou MZ0)
+            if (auditoresPorMz[zonaAlvo]) {
+                const rankingMz = Object.entries(auditoresPorMz[zonaAlvo]).sort((a, b) => b[1] - a[1]);
+                if (rankingMz.length > 0) return rankingMz[0][0];
+            }
+
+            // Regra C: Divisão em duplas de MZ (MZ0+MZ1 para 1 usuário e MZ2+MZ3 para outro)
+            const parMz = (zonaAlvo === 'MZ0' || zonaAlvo === 'MZ1')
+                ? ['MZ0', 'MZ1']
+                : (zonaAlvo === 'MZ2' || zonaAlvo === 'MZ3')
+                    ? ['MZ2', 'MZ3']
+                    : ['MZ3', 'HV', 'RB'];
+
+            for (const mzIrmao of parMz) {
+                if (auditoresPorMz[mzIrmao]) {
+                    const rankingPar = Object.entries(auditoresPorMz[mzIrmao]).sort((a, b) => b[1] - a[1]);
+                    if (rankingPar.length > 0) return rankingPar[0][0];
+                }
+            }
+
+            // Fallback: se algum auditor cobriu > 2 MZs mesmo com apoio pontual, retorna ele
+            const cobrindoTudo = auditoresAtivos.find(a => mzsPorAuditor[a].size > 2);
+            if (cobrindoTudo) return cobrindoTudo;
+
+            return auditoresAtivos[0];
+        }
+
+        // =========================================================================
         // PLANTA FÍSICA DO GALPÃO & CÁLCULO DE DESLOCAMENTO ENTRE ENDEREÇOS
         // =========================================================================
         function parseEnderecoGalpao(t) {
@@ -1128,11 +1223,13 @@
                 let entradaMs = null;
                 let inicioAuditMs = null;
                 let conclusaoMs = null;
+                let usuarioExibicao = 'n/a';
 
                 if (etapa === 'picking') {
                     entradaMs = msSolicitacao;
                     inicioAuditMs = parseTimestampMs(t.inicioAuditoriaPicking);
                     conclusaoMs = msFimPicking || (status !== 'pendente' ? limiteAtualMs : null);
+                    usuarioExibicao = resolverAuditorPickingResponsavel(tarefasPeriodo, t);
                 } else {
                     const entraNaFilaPacking = status === 'aguardando auditoria packing' ||
                         Boolean(t.adicionadoPackingManual || t.auditadoPackingPor || t.loginAuditoriaPacking || t.inicioAuditoriaPacking || t.fimAuditoriaPacking);
@@ -1147,6 +1244,7 @@
                         /audit.*pack|pack.*audit/i
                     );
                     conclusaoMs = msFimPacking || (status !== 'aguardando auditoria packing' ? limiteAtualMs : null);
+                    usuarioExibicao = extrairSolicitantePacking(t) || extrairLoginAuditor(t, 'packing') || 'n/a';
                 }
 
                 if (!entradaMs || entradaMs > limiteAtualMs) return null;
@@ -1154,7 +1252,7 @@
                 return {
                     id: t.id,
                     tote: t.tote || '-',
-                    usuario: obterColaboradorExibicao(t, etapa),
+                    usuario: usuarioExibicao,
                     status,
                     entradaMs,
                     inicioAuditMs,
@@ -1355,7 +1453,6 @@
             renderizarPainelDesempenhoSLAPorEtapa('packing');
         }
 
-        // Atualiza o cronômetro do SLA a cada 30 segundos em tempo real
         setInterval(() => {
             const abaDiaria = document.getElementById('tab-monitoramento-diario');
             if (abaDiaria && !abaDiaria.classList.contains('hidden')) {
